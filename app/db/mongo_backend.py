@@ -29,7 +29,9 @@ class MongoDatabase(Database):
                 "`pip install pymongo`."
             ) from exc
         self._client = MongoClient(self._uri)
-        self._db = self._client[self._db_name]
+        # A database named in the URI (mongodb://host/mydb) wins; db_name is
+        # only the fallback when the URI doesn't name one.
+        self._db = self._client.get_default_database(default=self._db_name)
 
     def close(self) -> None:
         if self._client is not None:
