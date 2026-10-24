@@ -1,0 +1,6 @@
+# Caddy gets and renews a free HTTPS certificate automatically for whatever DOMAIN is set to
+# (the domain's DNS must point at this server). DOMAIN=localhost gives a local self-signed cert.
+{$DOMAIN:localhost} {
+	encode gzip
+	reverse_proxy app:8000
+}

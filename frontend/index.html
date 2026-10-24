@@ -1,0 +1,2598 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Files - Work Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    box-sizing:border-box;
+    --ink:#122B52;
+    --ink-soft:#4C5F82;
+    --paper:#FAF7F0;
+    --paper-raised:#FFFFFF;
+    --line:#E7DFC9;
+    --gold:#FFAE00;
+    --gold-soft:#FFEAB0;
+    --teal:#06A989;
+    --teal-soft:#C9F3E7;
+    --sand:#FF6A3D;
+    --sand-soft:#FFDBC9;
+    --red:#E63946;
+    --red-soft:#FBD4D7;
+    --green:#1FAE63;
+    --green-soft:#CDF3DD;
+    --yellow:#F2A900;
+    --yellow-soft:#FCE7AE;
+    --radius:13px;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ink:#F3EFE3; --ink-soft:#B9C2D6; --paper:#0E1420; --paper-raised:#19212F;
+      --line:#2A3448; --gold:#FFC94D; --gold-soft:#3C2E0C; --teal:#2FE2BC; --teal-soft:#0E3A32;
+      --sand:#FF8F62; --sand-soft:#3E2414; --red:#FF6B74; --red-soft:#401A1E;
+      --green:#4CE08C; --green-soft:#0F3322; --yellow:#FFCE54; --yellow-soft:#3A2D0B;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#F3EFE3; --ink-soft:#B9C2D6; --paper:#0E1420; --paper-raised:#19212F;
+    --line:#2A3448; --gold:#FFC94D; --gold-soft:#3C2E0C; --teal:#2FE2BC; --teal-soft:#0E3A32;
+    --sand:#FF8F62; --sand-soft:#3E2414; --red:#FF6B74; --red-soft:#401A1E;
+    --green:#4CE08C; --green-soft:#0F3322; --yellow:#FFCE54; --yellow-soft:#3A2D0B;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  html{scroll-padding-top:env(safe-area-inset-top,0px);}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:'Cairo', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button, input, select, textarea{ font-family:inherit; }
+
+  header.topbar{
+    position:sticky; top:0; z-index:20;
+    background:var(--ink); color:var(--paper);
+    padding:calc(11px + env(safe-area-inset-top,0px)) 16px 11px;
+  }
+  header.topbar .row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  header.topbar h1{ font-size:17px; margin:0; font-weight:800; letter-spacing:.2px; }
+  header.topbar .sub{ font-size:11.5px; color:#C9BE9F; margin-top:1px; }
+  .icon-btn{
+    background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18); color:var(--paper);
+    border-radius:10px; width:34px; height:34px; display:flex; align-items:center; justify-content:center;
+    font-size:16px; cursor:pointer;
+  }
+
+  nav.tabs{
+    position:sticky; top:calc(57px + env(safe-area-inset-top,0px)); z-index:19;
+    display:flex; gap:6px; background:var(--paper); padding:8px 14px 7px;
+    overflow-x:auto; border-bottom:1px solid var(--line);
+  }
+  nav.tabs::-webkit-scrollbar{display:none;}
+  nav.tabs button{
+    flex:0 0 auto; border:1px solid var(--line); background:var(--paper-raised); color:var(--ink-soft);
+    padding:7px 13px; border-radius:999px; font-size:13px; font-weight:700; cursor:pointer;
+    white-space:nowrap;
+  }
+  nav.tabs button.active{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  nav.tabs button .badge{
+    display:inline-block; min-width:16px; padding:0 4px; margin-inline-start:6px; border-radius:999px;
+    background:var(--red); color:#fff; font-size:10.5px; line-height:16px; text-align:center; font-weight:700;
+  }
+  nav.tabs button.active .badge{ background:var(--gold); color:var(--ink); }
+
+  main{ padding:12px 12px 96px; max-width:720px; margin:0 auto; }
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  .card{
+    background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius);
+    padding:11px 12px; margin-bottom:8px;
+  }
+  .muted{ color:var(--ink-soft); font-size:12.5px; }
+  .section-title{ font-size:12.5px; font-weight:800; color:var(--ink-soft); margin:14px 2px 7px; display:flex; justify-content:space-between; align-items:center; text-transform:uppercase; letter-spacing:.3px; }
+  .section-title:first-child{ margin-top:2px; }
+  .empty{
+    text-align:center; padding:34px 16px; color:var(--ink-soft); font-size:13.5px;
+    border:1.5px dashed var(--line); border-radius:var(--radius);
+  }
+
+  .kpis{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:4px; }
+  .kpi{ border-radius:var(--radius); padding:11px 12px; border:1px solid var(--line); cursor:pointer; }
+  .kpi .num{ font-size:21px; font-weight:800; line-height:1; }
+  .kpi .lbl{ font-size:11.5px; margin-top:4px; color:inherit; opacity:.9; font-weight:600; }
+  .kpi.overdue{ background:var(--red-soft); color:var(--red); }
+  .kpi.upcoming{ background:var(--gold-soft); color:#8A611C; }
+  .kpi.receive{ background:var(--teal-soft); color:var(--teal); }
+  .kpi.pay{ background:var(--sand-soft); color:var(--sand); }
+  :root[data-theme="dark"] .kpi.upcoming{ color:var(--gold); }
+
+  .item-row{
+    display:flex; align-items:flex-start; gap:9px; padding:8px 0; border-bottom:1px solid var(--line);
+  }
+  .item-row:last-child{ border-bottom:none; }
+  .item-row .dot{ width:9px; height:9px; border-radius:50%; margin-top:5px; flex:0 0 auto; }
+  .item-row .body{ flex:1; min-width:0; }
+  .item-row .ttl{ font-size:14px; font-weight:600; }
+  .item-row .meta{ font-size:12px; color:var(--ink-soft); margin-top:2px; }
+  .item-row .amt{ font-size:13.5px; font-weight:700; white-space:nowrap; }
+  .pill{ display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; font-weight:700; }
+  .pill.egypt{ background:var(--teal-soft); color:var(--teal); }
+  .pill.dubai{ background:var(--sand-soft); color:var(--sand); }
+  .pill.done{ background:var(--green-soft); color:var(--green); }
+  .pill.pending{ background:var(--gold-soft); color:#8A611C; }
+  :root[data-theme="dark"] .pill.pending{ color:var(--gold); }
+  .pill.overdue{ background:var(--red-soft); color:var(--red); }
+  .pill.warn{ background:var(--yellow-soft); color:var(--yellow); }
+
+  .toolbar{ display:flex; gap:8px; margin-bottom:10px; }
+  .search{
+    flex:1; border:1px solid var(--line); background:var(--paper-raised); border-radius:10px;
+    padding:10px 12px; font-size:14px; color:var(--ink);
+  }
+  select.sortsel{
+    border:1px solid var(--line); background:var(--paper-raised); color:var(--ink);
+    border-radius:10px; padding:10px 10px; font-size:12.5px; font-weight:600; max-width:150px;
+  }
+  .chips{ display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; }
+  .chip{
+    border:1px solid var(--line); background:var(--paper-raised); color:var(--ink-soft);
+    padding:6px 12px; border-radius:999px; font-size:12.5px; font-weight:600; cursor:pointer; white-space:nowrap;
+  }
+  .chip.active{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
+
+  .file-card{ cursor:pointer; position:relative; }
+  .file-card.flag-red{ border-color:var(--red); }
+  .file-card.flag-yellow{ border-color:var(--yellow); }
+  .file-card .top{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .file-card .boldline{ font-size:15px; font-weight:800; }
+  .file-card .subline{ font-size:12.5px; color:var(--ink-soft); margin-top:4px; }
+  .badges-row{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+
+  .fab{
+    position:fixed; right:18px; bottom:calc(20px + env(safe-area-inset-bottom,0px)); z-index:25;
+    background:var(--gold); color:#241a05; border:none; border-radius:999px; width:54px; height:54px;
+    font-size:26px; box-shadow:0 6px 18px rgba(0,0,0,.25); cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+
+  .overlay{
+    position:fixed; inset:0; background:rgba(10,12,16,.5); z-index:40; display:none;
+    align-items:flex-end; justify-content:center;
+  }
+  .overlay.open{ display:flex; }
+  #overlayFileForm{ z-index:41; }
+  .sheet{
+    background:var(--paper); width:100%; max-width:720px; max-height:92vh; overflow-y:auto;
+    border-radius:20px 20px 0 0; padding:16px 18px calc(24px + env(safe-area-inset-bottom,0px));
+    animation:slideup .18s ease-out;
+  }
+  @keyframes slideup{ from{ transform:translateY(16px); opacity:.6; } to{ transform:translateY(0); opacity:1; } }
+  .sheet-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; position:sticky; top:0; background:var(--paper); padding-top:2px;}
+  .sheet-head h2{ font-size:16.5px; margin:0; font-weight:800; }
+  .close-btn{ background:none; border:none; font-size:22px; color:var(--ink-soft); cursor:pointer; line-height:1; padding:4px; }
+
+  label{ display:block; font-size:12.5px; font-weight:700; color:var(--ink-soft); margin:12px 0 5px; }
+  label:first-of-type{ margin-top:2px; }
+  input[type=text], input[type=number], input[type=date], input[type=email], input[type=password], select, textarea{
+    width:100%; border:1px solid var(--line); background:var(--paper-raised); color:var(--ink);
+    border-radius:10px; padding:10px 12px; font-size:14.5px;
+  }
+  textarea{ resize:vertical; min-height:56px; }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .seg{ display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .seg button{
+    flex:1; padding:9px; border:none; background:var(--paper-raised); color:var(--ink-soft);
+    font-size:13px; font-weight:700; cursor:pointer; border-inline-start:1px solid var(--line);
+  }
+  .seg button:first-child{ border-inline-start:none; }
+  .seg button.active.egypt{ background:var(--teal); color:#fff; }
+  .seg button.active.dubai{ background:var(--sand); color:#fff; }
+  .seg button.active.receive{ background:var(--teal); color:#fff; }
+  .seg button.active.pay{ background:var(--sand); color:#fff; }
+  .seg button.active.confirmed{ background:var(--green); color:#fff; }
+  .seg button.active.pending{ background:var(--yellow); color:#241a05; }
+  .seg button.active.generic{ background:var(--ink); color:var(--paper); }
+
+  .checkrow{ display:flex; align-items:center; gap:8px; margin-top:12px; }
+  .checkrow input[type=checkbox]{ width:19px; height:19px; accent-color:var(--gold); }
+  .checkrow span{ font-size:13px; font-weight:600; }
+
+  .primary-btn{
+    width:100%; background:var(--ink); color:var(--paper); border:none; border-radius:12px;
+    padding:13px; font-size:14.5px; font-weight:700; cursor:pointer; margin-top:18px;
+  }
+  .ghost-btn{
+    width:100%; background:none; color:var(--ink-soft); border:1px solid var(--line); border-radius:12px;
+    padding:12px; font-size:13.5px; font-weight:700; cursor:pointer; margin-top:8px;
+  }
+  .ghost-btn:hover{ color:var(--ink); border-color:var(--ink-soft); }
+  .primary-btn:disabled{ opacity:.6; cursor:default; }
+  .danger-link{
+    width:100%; background:none; border:none; color:var(--red); font-size:13px; font-weight:700;
+    padding:12px; margin-top:6px; cursor:pointer;
+  }
+  .field-hint{ font-size:11.5px; color:var(--ink-soft); margin-top:4px; }
+  .add-mini{
+    display:flex; align-items:center; justify-content:center; gap:6px; width:100%;
+    border:1.5px dashed var(--line); background:none; color:var(--ink-soft); border-radius:10px;
+    padding:10px; font-size:13px; font-weight:700; cursor:pointer; margin-top:8px;
+  }
+  .checkline{ display:flex; align-items:flex-start; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .checkline:last-child{ border-bottom:none; }
+  .status-banner{ font-size:11.5px; padding:8px 10px; border-radius:8px; margin-bottom:10px; text-align:center; }
+  .status-banner.offline{ background:var(--sand-soft); color:var(--sand); }
+  #printArea{ display:none; }
+  @media print{
+    body > *:not(#printArea){ display:none !important; }
+    #printArea{ display:block; padding:16px; color:#000; }
+    #printArea h2{ margin:0 0 4px; }
+    #printArea .pline{ margin:3px 0; font-size:13px; }
+    #printArea .psection{ margin-top:14px; font-weight:800; font-size:13px; text-transform:uppercase; border-bottom:1px solid #999; padding-bottom:2px; }
+  }
+  .bk-card{ border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+  .bk-card.dup{ border-color:var(--yellow); }
+  .bk-card .bname{ font-weight:700; font-size:13.5px; display:flex; align-items:center; gap:6px; }
+  .bk-card .bmeta{ font-size:11.5px; color:var(--ink-soft); margin-top:3px; line-height:1.6; }
+  .type-icon{ font-size:13px; }
+
+  .prod-hero{ background:linear-gradient(135deg, var(--ink), #223A63); color:var(--paper); border:none; padding:18px; }
+  .prod-hero .lbl{ font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; opacity:.75; font-weight:700; }
+  .prod-hero .big{ font-size:26px; font-weight:800; margin-top:6px; line-height:1.3; }
+  .prod-hero .sub{ font-size:12px; opacity:.8; margin-top:6px; }
+  .prod-row{
+    background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius);
+    padding:13px 14px; margin-bottom:9px;
+  }
+  .prod-row .top{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .prod-row .name{ font-size:14.5px; font-weight:800; }
+  .prod-row .count{ font-size:11.5px; color:var(--ink-soft); font-weight:600; white-space:nowrap; }
+  .prod-row .amounts{ margin-top:6px; display:flex; gap:8px; flex-wrap:wrap; }
+  .prod-row .amount-chip{ background:var(--teal-soft); color:var(--teal); font-size:13px; font-weight:800; padding:4px 10px; border-radius:8px; }
+  .prod-row .bar{ height:6px; border-radius:999px; background:var(--line); margin-top:9px; overflow:hidden; }
+  .prod-row .bar-fill{ height:100%; background:var(--gold); border-radius:999px; }
+
+  .cal-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .cal-title{ font-size:15.5px; font-weight:800; }
+  .cal-legend{ display:flex; gap:12px; flex-wrap:wrap; margin-bottom:10px; font-size:11px; color:var(--ink-soft); font-weight:600; }
+  .cal-legend span{ display:flex; align-items:center; gap:5px; }
+  .dot-sw{ display:inline-block; width:8px; height:8px; border-radius:50%; }
+  .cal-weekdays{ display:grid; grid-template-columns:repeat(7,1fr); text-align:center; font-size:10.5px; font-weight:700; color:var(--ink-soft); margin-bottom:4px; }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:3px; margin-bottom:6px; }
+  .cal-day{
+    aspect-ratio:1; border-radius:9px; border:1px solid var(--line); background:var(--paper-raised);
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:4px 2px 3px;
+    cursor:pointer; position:relative;
+  }
+  .cal-day.pad{ visibility:hidden; pointer-events:none; }
+  .cal-day.today{ border-color:var(--gold); border-width:2px; }
+  .cal-day.selected{ background:var(--ink); }
+  .cal-day.selected .daynum{ color:var(--paper); }
+  .cal-day .daynum{ font-size:12px; font-weight:700; }
+  .cal-day .dots{ display:flex; gap:2px; flex-wrap:wrap; justify-content:center; margin-top:3px; max-width:100%; }
+  .cal-day .dots i{ width:5px; height:5px; border-radius:50%; display:block; }
+  .cal-day .dots .more{ font-size:8px; color:var(--ink-soft); font-weight:700; line-height:5px; }
+
+  .auth-screen{
+    display:none; position:fixed; inset:0; z-index:100; background:var(--paper);
+    align-items:center; justify-content:center; padding:24px;
+  }
+  body.needs-auth .auth-screen{ display:flex; }
+  body.needs-auth header.topbar, body.needs-auth nav.tabs, body.needs-auth main, body.needs-auth .fab{ display:none !important; }
+  .auth-card{
+    width:100%; max-width:380px; background:var(--paper-raised); border:1px solid var(--line);
+    border-radius:18px; padding:28px 24px 22px; box-shadow:0 10px 30px rgba(18,43,82,.08);
+  }
+  .auth-card input:focus{ outline:none; border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-soft); }
+  .auth-logo{ font-size:38px; text-align:center; margin-bottom:6px; }
+  .auth-card h1{ text-align:center; font-size:20px; margin:0 0 4px; }
+  .auth-sub{ text-align:center; color:var(--ink-soft); font-size:13px; margin:0 0 18px; }
+  .auth-error{
+    background:var(--red-soft); color:var(--red); font-size:12.5px; font-weight:700;
+    padding:9px 12px; border-radius:10px; margin-bottom:12px; text-align:center;
+  }
+</style>
+</head>
+<body class="needs-auth">
+
+<!-- ============ AUTH SCREEN ============ -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-logo">🧭</div>
+    <h1>My Files</h1>
+    <p class="auth-sub" id="authSubtitle">Sign in to your account</p>
+    <div id="authError" class="auth-error" style="display:none;"></div>
+    <label for="authEmail">Email</label>
+    <input type="email" id="authEmail" autocomplete="username" placeholder="you@example.com">
+    <label for="authPassword">Password</label>
+    <input type="password" id="authPassword" autocomplete="current-password" placeholder="••••••••">
+    <button class="primary-btn" id="authSubmitBtn">Log in</button>
+    <button class="ghost-btn" id="authToggleBtn">Need an account? Sign up</button>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="row">
+    <div>
+      <h1>My Files</h1>
+      <div class="sub" id="headerSub">Egypt &amp; Dubai — bookings, payments &amp; follow-ups</div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <label class="icon-btn" id="importBtn" for="importFileInput" title="Import from Excel" style="cursor:pointer;">⬆️</label>
+      <button class="icon-btn" id="backupBtn" title="Download backup (Excel)">⬇️</button>
+      <button class="icon-btn" id="accountBtn" title="Account">👤</button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-view="dashboard" class="active">Overview</button>
+  <button data-view="files">Files</button>
+  <button data-view="followups">Follow-ups <span class="badge" id="taskBadge" style="display:none;"></span></button>
+  <button data-view="archive">Archive</button>
+  <button data-view="cancelled">Cancelled</button>
+  <button data-view="production">Production</button>
+  <button data-view="calendar">Calendar</button>
+</nav>
+
+<main>
+  <div id="offlineBanner" class="status-banner offline" style="display:none;">
+    Couldn't reach the server — check your connection. Changes may not save until it's back.
+  </div>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section class="view active" id="view-dashboard">
+    <div class="kpis">
+      <div class="kpi overdue" data-kpi="overdue"><div class="num" id="kOverdue">0</div><div class="lbl">Overdue</div></div>
+      <div class="kpi upcoming" data-kpi="upcoming"><div class="num" id="kUpcoming">0</div><div class="lbl">Next 7 days</div></div>
+      <div class="kpi receive" data-kpi="receive"><div class="num" id="kReceive">0</div><div class="lbl">To receive</div></div>
+      <div class="kpi pay" data-kpi="pay"><div class="num" id="kPay">0</div><div class="lbl">Balance owed</div></div>
+    </div>
+
+    <div class="section-title">Money by currency</div>
+    <div class="card" id="dashCurrency"><div class="empty">No amounts recorded yet</div></div>
+
+    <div class="section-title">Today</div>
+    <div class="card" id="dashToday"><div class="empty">Nothing to flag today</div></div>
+
+    <div class="section-title">Pending group files <span class="muted" id="pendingGroupCount"></span></div>
+    <div class="card" id="dashGroups"><div class="empty">No pending group files</div></div>
+
+    <div class="section-title">Coming up</div>
+    <div class="card" id="dashAlerts"><div class="empty">Nothing scheduled yet</div></div>
+
+    <div class="section-title">Client payments due</div>
+    <div class="card" id="dashPayments"><div class="empty">No payments recorded yet</div></div>
+  </section>
+
+  <!-- ================= FILES ================= -->
+  <section class="view" id="view-files">
+    <div class="toolbar">
+      <input type="text" class="search" id="fileSearch" placeholder="Search anything — company, tasks, history...">
+      <select class="sortsel" id="sortSel">
+        <option value="arrival">Sort: Arrival</option>
+        <option value="departure">Sort: Departure</option>
+        <option value="pax">Sort: Guests</option>
+        <option value="company">Sort: Company</option>
+        <option value="fileNo">Sort: File No.</option>
+        <option value="recent">Sort: Recently added</option>
+      </select>
+    </div>
+    <div class="chips" id="countryChips">
+      <div class="chip active" data-country="all">All</div>
+      <div class="chip" data-country="egypt">Egypt</div>
+      <div class="chip" data-country="dubai">Dubai</div>
+    </div>
+    <div class="chips" id="groupChips">
+      <div class="chip active" data-group="none">No grouping</div>
+      <div class="chip" data-group="company">By company</div>
+      <div class="chip" data-group="month">By month</div>
+      <div class="chip" data-group="year">By year</div>
+    </div>
+    <div id="filesList"><div class="empty">No files yet — tap + to add your first converted file</div></div>
+  </section>
+
+  <!-- ================= FOLLOW-UPS ================= -->
+  <section class="view" id="view-followups">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="muted">Bookings are added from inside each file. This is the combined list of what's coming up — tap anything to open its file.</div>
+    </div>
+    <div class="section-title">Open</div>
+    <div class="card" id="fuOpen"><div class="empty">Nothing pending 🎉</div></div>
+  </section>
+
+  <!-- ================= ARCHIVE ================= -->
+  <section class="view" id="view-archive">
+    <div class="toolbar">
+      <input type="text" class="search" id="archiveSearch" placeholder="Search anything — company, tasks, history...">
+      <select class="sortsel" id="archiveSortSel">
+        <option value="departure">Sort: Departure</option>
+        <option value="arrival">Sort: Arrival</option>
+        <option value="company">Sort: Company</option>
+        <option value="fileNo">Sort: File No.</option>
+      </select>
+    </div>
+    <div class="chips" id="archiveCountryChips">
+      <div class="chip active" data-country="all">All</div>
+      <div class="chip" data-country="egypt">Egypt</div>
+      <div class="chip" data-country="dubai">Dubai</div>
+    </div>
+    <div class="chips" id="archiveGroupChips">
+      <div class="chip active" data-group="none">No grouping</div>
+      <div class="chip" data-group="company">By company</div>
+      <div class="chip" data-group="month">By month</div>
+      <div class="chip" data-group="year">By year</div>
+    </div>
+    <div class="card" style="margin-bottom:10px;"><div class="muted">Files whose departure date has passed move here automatically.</div></div>
+    <div id="archiveList"><div class="empty">Nothing archived yet</div></div>
+  </section>
+
+  <!-- ================= CANCELLED ================= -->
+  <section class="view" id="view-cancelled">
+    <div class="toolbar">
+      <input type="text" class="search" id="cancelledSearch" placeholder="Search anything — company, tasks, history...">
+      <select class="sortsel" id="cancelledSortSel">
+        <option value="cancelledDate">Sort: Cancelled date</option>
+        <option value="arrival">Sort: Arrival</option>
+        <option value="company">Sort: Company</option>
+        <option value="fileNo">Sort: File No.</option>
+      </select>
+    </div>
+    <div class="chips" id="cancelledCountryChips">
+      <div class="chip active" data-country="all">All</div>
+      <div class="chip" data-country="egypt">Egypt</div>
+      <div class="chip" data-country="dubai">Dubai</div>
+    </div>
+    <div class="card" style="margin-bottom:10px;"><div class="muted">Files you've marked as cancelled live here, out of the way of your active list.</div></div>
+    <div id="cancelledList"><div class="empty">No cancelled files</div></div>
+  </section>
+
+  <!-- ================= PRODUCTION ================= -->
+  <section class="view" id="view-production">
+    <div class="toolbar">
+      <select class="sortsel" id="productionGroupSel" style="flex:1; max-width:none;">
+        <option value="month">Group by Month</option>
+        <option value="company">Group by Company</option>
+        <option value="year">Group by Year</option>
+      </select>
+    </div>
+    <div class="chips" id="productionCountryChips">
+      <div class="chip active" data-country="all">All</div>
+      <div class="chip" data-country="egypt">Egypt</div>
+      <div class="chip" data-country="dubai">Dubai</div>
+    </div>
+    <div class="card" id="productionHero" style="margin-bottom:12px;"></div>
+    <div id="productionReport"></div>
+  </section>
+
+  <!-- ================= CALENDAR ================= -->
+  <section class="view" id="view-calendar">
+    <div class="cal-header">
+      <button class="icon-btn" id="calPrevBtn" title="Previous month">‹</button>
+      <div class="cal-title" id="calTitle">Month Year</div>
+      <button class="icon-btn" id="calNextBtn" title="Next month">›</button>
+    </div>
+    <div class="cal-legend">
+      <span><i class="dot-sw" style="background:var(--teal)"></i> Arrival</span>
+      <span><i class="dot-sw" style="background:var(--sand)"></i> Departure</span>
+      <span><i class="dot-sw" style="background:var(--gold)"></i> Upcoming</span>
+      <span><i class="dot-sw" style="background:var(--red)"></i> Overdue</span>
+    </div>
+    <div class="cal-weekdays">
+      <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="section-title" id="calDayTitle">Today</div>
+    <div class="card" id="calDayList"><div class="empty">Nothing scheduled</div></div>
+  </section>
+</main>
+
+<button class="fab" id="fabBtn">+</button>
+
+<!-- ============ FILE FORM SHEET ============ -->
+<div class="overlay" id="overlayFileForm">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="fileFormTitle">New converted file</h2><button class="close-btn" data-close>×</button></div>
+
+    <label>File No.</label>
+    <input type="text" id="fFileNo" placeholder="e.g. SE1234">
+
+    <label>Country</label>
+    <div class="seg">
+      <button type="button" class="seg-country active egypt" data-val="egypt">Egypt</button>
+      <button type="button" class="seg-country dubai" data-val="dubai">Dubai</button>
+    </div>
+
+    <div class="row2">
+      <div><label>Arrival</label><input type="date" id="fArrival"></div>
+      <div><label>Departure</label><input type="date" id="fDeparture"></div>
+    </div>
+    <div class="field-hint">Departure must be the same day as arrival or later.</div>
+
+    <label>Guests</label>
+    <input type="number" id="fPax" min="0">
+
+    <div class="row2">
+      <div><label>Invoice total</label><input type="number" id="fInvoiceTotal" min="0" step="0.01" placeholder="0"></div>
+      <div><label>Currency</label><input type="text" id="fInvoiceCurrency" placeholder="EGP / AED / USD"></div>
+    </div>
+    <div class="field-hint">This is what feeds your Production report — the total value of the file, regardless of individual payments.</div>
+
+    <label>Company (the client / agency)</label>
+    <input type="text" id="fCompany" placeholder="e.g. Julia Tours, Abreu...">
+
+    <label>Main guest name</label>
+    <input type="text" id="fClient" placeholder="Lead guest name">
+
+    <label>Full guest list (optional, one per line)</label>
+    <textarea id="fGuestList" placeholder="Useful for groups — passport tracking etc."></textarea>
+
+    <label>Lead guest contact (phone / email)</label>
+    <input type="text" id="fGuestContact" placeholder="e.g. +20 10 1234 5678">
+
+    <div class="row2">
+      <div><label>Company phone</label><input type="text" id="fCompanyPhone" placeholder="+20..."></div>
+      <div><label>Company email</label><input type="text" id="fCompanyEmail" placeholder="agent@company.com"></div>
+    </div>
+
+    <div class="checkrow"><input type="checkbox" id="fHasTA"><span>Travel agent traveling with the group</span></div>
+    <div id="taNameBlock" style="display:none;">
+      <label>TA name</label>
+      <input type="text" id="fTaName" placeholder="Name of the accompanying TA">
+    </div>
+
+    <label>Handled by</label>
+    <input type="text" id="fHandledBy" placeholder="Your name or a colleague's">
+
+    <div class="field-hint">Hotels, cruises and services are added from inside the file once it's saved.</div>
+
+    <label>Booking type</label>
+    <div class="seg">
+      <button type="button" class="seg-type active generic" data-val="individual">Individual</button>
+      <button type="button" class="seg-type generic" data-val="group">Group (10+)</button>
+    </div>
+    <div class="field-hint">10 guests or more is treated as a group by default — you can override it.</div>
+
+    <div id="groupStatusBlock" style="display:none;">
+      <label>Group status</label>
+      <div class="seg">
+        <button type="button" class="seg-gstatus active confirmed" data-val="confirmed">Confirmed</button>
+        <button type="button" class="seg-gstatus pending" data-val="pending">Pending (money/names missing)</button>
+      </div>
+      <div class="field-hint">Pending groups are flagged yellow everywhere so they don't get treated as fully closed.</div>
+    </div>
+
+    <label>Checklist</label>
+    <div class="checkrow"><input type="checkbox" id="fVisa"><span>Visa needed</span></div>
+    <div class="checkrow"><input type="checkbox" id="fIntlFlight"><span>International flight</span></div>
+    <div id="flightDetailsBlock" style="display:none;">
+      <div class="row2">
+        <div><label>Arrival flight no.</label><input type="text" id="fArrFlightNo" placeholder="e.g. MS 777"></div>
+        <div><label>Arrival time</label><input type="text" id="fArrFlightTime" placeholder="e.g. 14:30"></div>
+      </div>
+      <div class="row2">
+        <div><label>Departure flight no.</label><input type="text" id="fDepFlightNo" placeholder="e.g. MS 778"></div>
+        <div><label>Departure time</label><input type="text" id="fDepFlightTime" placeholder="e.g. 09:10"></div>
+      </div>
+    </div>
+    <div class="checkrow"><input type="checkbox" id="fContact"><span>Contact</span></div>
+
+    <div id="egyptChecklist" style="display:none;">
+      <div class="checkrow"><input type="checkbox" id="fPassports"><span>Passports</span></div>
+      <div class="checkrow"><input type="checkbox" id="fDomestic"><span>Domestic</span></div>
+      <div class="checkrow"><input type="checkbox" id="fFinalFiles"><span>Final files</span></div>
+    </div>
+
+    <div id="dubaiVisaChecklist" style="display:none;">
+      <div class="field-hint" style="margin-top:12px;">Visa documents</div>
+      <div class="checkrow"><input type="checkbox" id="fVisaPassport"><span>Passport</span></div>
+      <div class="checkrow"><input type="checkbox" id="fVisaPhoto"><span>Photo</span></div>
+      <div class="checkrow"><input type="checkbox" id="fVisaBirthCert"><span>Birth certificate</span></div>
+      <label>Visa submission deadline</label>
+      <input type="date" id="fVisaDeadline">
+      <div class="checkrow"><input type="checkbox" id="fVisaDeadlineDone"><span>Visa submitted</span></div>
+    </div>
+
+    <label>Remarks</label>
+    <textarea id="fRemarks" placeholder="Anything else worth noting..."></textarea>
+
+    <button class="primary-btn" id="saveFileBtn">Save file</button>
+    <button class="danger-link" id="deleteFileBtn" style="display:none;">Delete this file permanently</button>
+  </div>
+</div>
+
+<!-- ============ FILE DETAIL SHEET ============ -->
+<div class="overlay" id="overlayFileDetail">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="detailClient">-</h2>
+      <div style="display:flex; gap:8px;">
+        <button class="close-btn" id="shareFileBtn" title="Share summary">📋</button>
+        <button class="close-btn" id="duplicateFileBtn" title="Duplicate this file">⎘</button>
+        <button class="close-btn" id="cancelFileBtn" title="Cancel this file">🚫</button>
+        <button class="close-btn" id="printFileBtn" title="Download printable summary">🖨</button>
+        <button class="close-btn" id="editFileBtn" title="Edit">✎</button>
+        <button class="close-btn" data-close>×</button>
+      </div>
+    </div>
+    <div id="detailMeta" class="card"></div>
+
+    <div class="section-title">Hotels, cruises &amp; services</div>
+    <div id="detailBookings"><div class="empty">Nothing added yet</div></div>
+    <button class="add-mini" id="addBookingBtn">+ Add hotel / cruise / service</button>
+
+    <div class="section-title">Client payments</div>
+    <div class="card" id="detailPayments"><div class="empty">No payments recorded</div></div>
+    <button class="add-mini" id="addPaymentBtn">+ Add payment</button>
+
+    <div class="section-title">Tasks</div>
+    <div class="card" id="detailTasks"><div class="empty">No tasks yet</div></div>
+    <button class="add-mini" id="addTaskBtn">+ Add task</button>
+
+    <div class="section-title">History</div>
+    <div class="card" id="detailHistory"><div class="empty">Nothing logged yet</div></div>
+    <button class="add-mini" id="addHistoryBtn">+ Add history entry</button>
+  </div>
+</div>
+
+<!-- ============ BOOKING FORM (hotel / cruise / service) ============ -->
+<div class="overlay" id="overlayBookingForm">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="bookingFormTitle">Booking</h2><button class="close-btn" data-close>×</button></div>
+    <label>Type</label>
+    <div class="seg">
+      <button type="button" class="seg-btype active generic" data-val="hotel">🏨 Hotel</button>
+      <button type="button" class="seg-btype generic" data-val="cruise">🚢 Cruise</button>
+      <button type="button" class="seg-btype generic" data-val="service">🧾 Service</button>
+    </div>
+    <label>Name</label>
+    <input type="text" id="bkName" placeholder="e.g. Ramses Hilton, M/S Sara, airport transfer...">
+    <label>Date</label>
+    <input type="date" id="bkDate">
+    <div class="field-hint" id="dupWarning" style="display:none; color:var(--yellow); font-weight:700;">⚠ Another hotel/cruise booking in this file has the same date</div>
+    <div class="field-hint" id="rangeWarning" style="display:none; color:var(--yellow); font-weight:700;">⚠ This date is outside the file's Arrival–Departure range</div>
+
+    <div class="row2">
+      <div><label>Book by</label><input type="date" id="bkBookBy"></div>
+      <div><label>Pay by</label><input type="date" id="bkPayBy"></div>
+    </div>
+
+    <div class="row2">
+      <div><label>Total amount</label><input type="number" id="bkTotal" min="0" step="0.01"></div>
+      <div><label>Amount paid</label><input type="number" id="bkPaid" min="0" step="0.01"></div>
+    </div>
+    <label>Currency</label>
+    <input type="text" id="bkCurrency" placeholder="EGP / AED / USD">
+
+    <div class="checkrow"><input type="checkbox" id="bkTemporary"><span>Temporary / duplicate hold (needs cancelling if unused)</span></div>
+    <div class="checkrow" id="bkConfirmedRow"><input type="checkbox" id="bkConfirmed"><span id="bkConfirmedLabel">Booked / confirmed</span></div>
+
+    <label>Note</label>
+    <textarea id="bkNote"></textarea>
+    <button class="primary-btn" id="saveBookingBtn">Save booking</button>
+    <button class="danger-link" id="deleteBookingBtn" style="display:none;">Delete this booking</button>
+  </div>
+</div>
+
+<!-- ============ PAYMENT FORM SHEET ============ -->
+<div class="overlay" id="overlayPaymentForm">
+  <div class="sheet">
+    <div class="sheet-head"><h2>Client payment</h2><button class="close-btn" data-close>×</button></div>
+    <label>Direction</label>
+    <div class="seg">
+      <button type="button" class="seg-direction active receive" data-val="receive">To receive (from client)</button>
+      <button type="button" class="seg-direction pay" data-val="pay">To pay (other)</button>
+    </div>
+    <label>Party</label>
+    <input type="text" id="pyParty" placeholder="Client / other party name">
+    <div class="row2">
+      <div><label>Amount</label><input type="number" id="pyAmount" min="0" step="0.01"></div>
+      <div><label>Currency</label><input type="text" id="pyCurrency" placeholder="EGP / AED / USD"></div>
+    </div>
+    <label>Due date</label>
+    <input type="date" id="pyDueDate">
+    <label>Status</label>
+    <select id="pyStatus">
+      <option value="pending">Pending</option>
+      <option value="paid">Paid</option>
+    </select>
+    <label>Note</label>
+    <textarea id="pyNote"></textarea>
+    <button class="primary-btn" id="savePaymentBtn">Save</button>
+    <button class="danger-link" id="deletePaymentBtn" style="display:none;">Delete payment</button>
+  </div>
+</div>
+
+<!-- ============ TASK FORM SHEET ============ -->
+<div class="overlay" id="overlayTaskForm">
+  <div class="sheet">
+    <div class="sheet-head"><h2>Task</h2><button class="close-btn" data-close>×</button></div>
+    <label>Title</label>
+    <input type="text" id="tkTitle" placeholder="e.g. Report to Hurghada office">
+    <label>Due date (optional)</label>
+    <input type="date" id="tkDueDate">
+    <label>Note</label>
+    <textarea id="tkNote"></textarea>
+    <div class="checkrow" id="tkDoneRow" style="display:none;"><input type="checkbox" id="tkDone"><span>Done</span></div>
+    <button class="primary-btn" id="saveTaskBtn">Save task</button>
+    <button class="danger-link" id="deleteTaskBtn" style="display:none;">Delete task</button>
+  </div>
+</div>
+
+<!-- ============ HISTORY ENTRY FORM SHEET ============ -->
+<div class="overlay" id="overlayHistoryForm">
+  <div class="sheet">
+    <div class="sheet-head"><h2>History entry</h2><button class="close-btn" data-close>×</button></div>
+    <label>Date</label>
+    <input type="date" id="hsDate">
+    <label>What happened</label>
+    <textarea id="hsText" placeholder="e.g. Received passports from client"></textarea>
+    <button class="primary-btn" id="saveHistoryBtn">Save entry</button>
+    <button class="danger-link" id="deleteHistoryBtn" style="display:none;">Delete entry</button>
+  </div>
+</div>
+
+<input type="file" id="importFileInput" accept=".xlsx,.xls" style="position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;">
+<div id="printArea"></div>
+
+<!-- ============ CUSTOM CONFIRM DIALOG ============ -->
+<div class="overlay" id="overlayConfirm" style="z-index:50;">
+  <div class="sheet">
+    <div class="sheet-head"><h2>Please confirm</h2><button class="close-btn" id="confirmCloseBtn">×</button></div>
+    <p id="confirmMessage" style="font-size:14px; line-height:1.7; margin:0 0 4px;"></p>
+    <button class="primary-btn" id="confirmYesBtn">Yes, continue</button>
+    <button class="ghost-btn" id="confirmNoBtn">Cancel</button>
+  </div>
+</div>
+
+<!-- ============ ACCOUNT SHEET ============ -->
+<div class="overlay" id="overlayAccount">
+  <div class="sheet">
+    <div class="sheet-head"><h2>Account</h2><button class="close-btn" data-close>×</button></div>
+    <p class="field-hint" id="accountEmail" style="font-size:14px; color:var(--ink); font-weight:700;"></p>
+    <button class="danger-link" id="logoutBtn" style="margin-top:14px;">Log out</button>
+  </div>
+</div>
+
+<!-- ============ SHARE SUMMARY SHEET ============ -->
+<div class="overlay" id="overlayShare">
+  <div class="sheet">
+    <div class="sheet-head"><h2>Share summary</h2><button class="close-btn" data-close>×</button></div>
+    <div class="field-hint" style="margin-bottom:8px;">Tap to select all, copy, or send straight to WhatsApp.</div>
+    <textarea id="shareText" readonly style="min-height:220px; font-size:13px;"></textarea>
+    <button class="primary-btn" id="shareCopyBtn">Copy text</button>
+    <a id="shareWhatsappBtn" class="ghost-btn" style="display:block; text-align:center; text-decoration:none;" target="_blank" rel="noopener">Open in WhatsApp</a>
+  </div>
+</div>
+
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // Same-origin by default (the Python backend serves this page and /api/*).
+  // To point at a backend on another host: localStorage.setItem('apiBase', 'https://api.example.com')
+  const API_BASE = (localStorage.getItem('apiBase') || '').replace(/\/+$/, '');
+  const TOKEN_KEY = 'tourCrmToken';
+  let authToken = localStorage.getItem(TOKEN_KEY) || null;
+  let currentUser = null;
+  let files = [];
+  let bookings = [];
+  let payments = [];
+  let tasks = [];
+  let history = [];
+  let editingFileId = null;
+  let editingBookingId = null;
+  let editingPaymentId = null;
+  let editingTaskId = null;
+  let editingHistoryId = null;
+  let currentDetailFileId = null;
+  let countryFilter = 'all';
+  let sortMode = 'arrival';
+  const CHECKLIST_LABELS = {
+    visa:'Visa', intlFlight:'International flight', contact:'Contact',
+    passports:'Passports', domestic:'Domestic', finalFiles:'Final files',
+    visaPassport:'Visa passport', visaPhoto:'Visa photo', visaBirthCert:'Visa birth certificate',
+    visaDeadlineDone:'Visa submitted'
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const todayStr = () => new Date().toISOString().slice(0,10);
+  const fmtDate = (s) => {
+    if(!s) return '';
+    const d = new Date(s + 'T00:00:00');
+    if(isNaN(d)) return s;
+    return d.toLocaleDateString('en-GB', {day:'numeric', month:'short'});
+  };
+  const daysUntil = (s) => {
+    if(!s) return null;
+    const d = new Date(s + 'T00:00:00');
+    const t = new Date(todayStr() + 'T00:00:00');
+    return Math.round((d - t) / 86400000);
+  };
+  const fileTitle = (f) => f.guestName || f.company || f.fileNo || 'Untitled file';
+  const typeIcon = (t) => ({hotel:'🏨', cruise:'🚢', service:'🧾'}[t] || '🧾');
+  const typeLabel = (t) => ({hotel:'Hotel', cruise:'Cruise', service:'Service'}[t] || 'Service');
+  const esc = (s) => String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  /* ---------------- API layer (talks to the Python backend) ---------------- */
+  class ApiError extends Error{
+    constructor(status, message){ super(message); this.status = status; }
+  }
+
+  function describeApiError(body, fallback){
+    const d = body && body.detail;
+    if(typeof d === 'string') return d;
+    if(Array.isArray(d) && d.length){
+      const first = d[0];
+      const field = Array.isArray(first.loc) ? first.loc[first.loc.length-1] : '';
+      if(field === 'password') return 'Password must be at least 8 characters.';
+      if(field === 'email') return 'Please enter a valid email address.';
+      return (field ? field + ': ' : '') + (first.msg || 'invalid value');
+    }
+    return fallback;
+  }
+
+  async function apiFetch(path, options){
+    options = options || {};
+    const headers = Object.assign({'Content-Type':'application/json'}, options.headers || {});
+    if(authToken) headers['Authorization'] = 'Bearer ' + authToken;
+    const res = await fetch(API_BASE + path, Object.assign({}, options, {headers}));
+    if(res.status === 401){
+      logout('Your session expired — please log in again.');
+      throw new ApiError(401, 'Not authenticated');
+    }
+    if(!res.ok){
+      let body = null;
+      try{ body = await res.json(); }catch(e){}
+      throw new ApiError(res.status, describeApiError(body, 'Server error (' + res.status + ')'));
+    }
+    return res;
+  }
+
+  function collFor(coll){ return coll==='files' ? files : coll==='bookings' ? bookings : coll==='payments' ? payments : coll==='tasks' ? tasks : history; }
+  function applyLocal(coll, id, data){
+    const arr = collFor(coll);
+    const idx = arr.findIndex(x=>x.id===id);
+    if(idx>=0) arr[idx] = Object.assign({}, data, {id}); else arr.push(Object.assign({}, data, {id}));
+  }
+  function reportApiFailure(e, what){
+    if(e instanceof ApiError && e.status === 401) return;       // logout() already told the user
+    if(e instanceof ApiError) showToast("Couldn't " + what + ': ' + e.message);
+    else toastOffline();                                         // network failure
+  }
+
+  // Create (no id) or replace (id) a document. Resolves to the saved document's id,
+  // or null if the server rejected it / couldn't be reached — callers keep their form
+  // open in that case so nothing the user typed is lost.
+  async function saveDoc(coll, id, data){
+    try{
+      const res = await apiFetch('/api/' + coll + (id ? '/' + id : ''), {
+        method: id ? 'PUT' : 'POST',
+        body: JSON.stringify(data)
+      });
+      const saved = await res.json();
+      applyLocal(coll, saved.id, saved);
+      return saved.id;
+    }catch(e){
+      console.error(e);
+      reportApiFailure(e, 'save');
+      return null;
+    }
+  }
+
+  // Resolves true if the document is gone (a 404 means it already was).
+  async function deleteDoc(coll, id){
+    try{
+      await apiFetch('/api/' + coll + '/' + id, {method:'DELETE'});
+    }catch(e){
+      if(!(e instanceof ApiError && e.status === 404)){
+        console.error(e);
+        reportApiFailure(e, 'delete');
+        return false;
+      }
+    }
+    const arr = collFor(coll);
+    const idx = arr.findIndex(x=>x.id===id);
+    if(idx>=0) arr.splice(idx,1);
+    return true;
+  }
+
+  async function loadAllData(){
+    try{
+      const names = ['files','bookings','payments','tasks','history'];
+      const results = await Promise.all(names.map(n => apiFetch('/api/' + n).then(r => r.json())));
+      files = results[0]; bookings = results[1]; payments = results[2]; tasks = results[3]; history = results[4];
+    }catch(e){
+      console.error(e);
+      reportApiFailure(e, 'load your data');
+    }
+    render();
+  }
+
+  function toastOffline(){
+    $('offlineBanner').style.display = 'block';
+    clearTimeout(toastOffline._t);
+    toastOffline._t = setTimeout(()=>{ $('offlineBanner').style.display = 'none'; }, 4000);
+  }
+
+  /* ---------------- auth ---------------- */
+  let authMode = 'login';   // 'login' | 'signup'
+
+  function setAuthMode(mode){
+    authMode = mode;
+    const signup = mode === 'signup';
+    $('authSubtitle').textContent = signup ? 'Create your account' : 'Sign in to your account';
+    $('authSubmitBtn').textContent = signup ? 'Create account' : 'Log in';
+    $('authToggleBtn').textContent = signup ? 'Already have an account? Log in' : 'Need an account? Sign up';
+    $('authPassword').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
+    $('authError').style.display = 'none';
+  }
+  function showAuthError(msg){
+    $('authError').textContent = msg;
+    $('authError').style.display = 'block';
+  }
+  function showAuthScreen(message){
+    // Wipe everything held in memory so the next person to sign in on this browser
+    // can never see the previous user's data.
+    files = []; bookings = []; payments = []; tasks = []; history = [];
+    currentDetailFileId = null;
+    document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+    document.body.classList.add('needs-auth');
+    $('authPassword').value = '';
+    setAuthMode(authMode);
+    if(message) showAuthError(message);
+    render();
+  }
+  function enterApp(){
+    document.body.classList.remove('needs-auth');
+    $('authError').style.display = 'none';
+    $('authPassword').value = '';
+    $('accountEmail').textContent = currentUser ? currentUser.email : '';
+    return loadAllData();
+  }
+  function logout(message){
+    authToken = null;
+    currentUser = null;
+    localStorage.removeItem(TOKEN_KEY);
+    showAuthScreen(typeof message === 'string' ? message : '');
+  }
+
+  async function submitAuth(){
+    const email = $('authEmail').value.trim();
+    const password = $('authPassword').value;
+    if(!email || !password){ showAuthError('Enter your email and password.'); return; }
+    $('authSubmitBtn').disabled = true;
+    try{
+      const res = await fetch(API_BASE + '/api/auth/' + (authMode === 'signup' ? 'signup' : 'login'), {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({email, password})
+      });
+      let body = null;
+      try{ body = await res.json(); }catch(e){}
+      if(!res.ok){
+        showAuthError(describeApiError(body, 'Something went wrong (' + res.status + ').'));
+        return;
+      }
+      authToken = body.access_token;
+      currentUser = body.user;
+      localStorage.setItem(TOKEN_KEY, authToken);
+      await enterApp();
+    }catch(e){
+      console.error(e);
+      showAuthError("Couldn't reach the server. Check your connection and try again.");
+    }finally{
+      $('authSubmitBtn').disabled = false;
+    }
+  }
+  $('authSubmitBtn').addEventListener('click', submitAuth);
+  $('authToggleBtn').addEventListener('click', ()=> setAuthMode(authMode === 'login' ? 'signup' : 'login'));
+  ['authEmail','authPassword'].forEach(id=>{
+    $(id).addEventListener('keydown', (e)=>{ if(e.key === 'Enter') submitAuth(); });
+  });
+  $('accountBtn').addEventListener('click', ()=> openOverlay('overlayAccount'));
+  $('logoutBtn').addEventListener('click', ()=> logout());
+
+  async function boot(){
+    if(!authToken){ showAuthScreen(); return; }
+    try{
+      const res = await fetch(API_BASE + '/api/auth/me', {headers:{'Authorization':'Bearer ' + authToken}});
+      if(res.status === 401){ logout('Your session expired — please log in again.'); return; }
+      if(!res.ok) throw new Error('Unexpected status ' + res.status);
+      currentUser = await res.json();
+      await enterApp();
+    }catch(e){
+      console.error(e);
+      showAuthScreen("Couldn't reach the server. Check your connection and try again.");
+    }
+  }
+
+  // Pick up changes made from another device/tab when you come back to this one.
+  let importInProgress = false;
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'visible' && authToken && currentUser && !importInProgress) loadAllData();
+  });
+
+  /* ---------------- backup / export ---------------- */
+  function triggerDownload(blob, filename){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=> URL.revokeObjectURL(url), 4000);
+  }
+  function boolTxt(v){ return v==null ? '' : (v ? 'Yes' : 'No'); }
+  async function exportBackup(){
+    if(typeof XLSX === 'undefined'){ showToast("Export tool didn't load — check your connection and try again."); return; }
+
+    const cols = ['File No','Company','Country','Arrival','Departure','Pax','Guest Name','Guest Contact','Company Phone','Company Email','TA Traveling','Invoice Total','Invoice Currency','Type','Group Status',
+      'Handled By','Visa','Intl Flight','Contact','Passports','Domestic','Final Files',
+      'Visa Passport','Visa Photo','Visa Birth Cert','Hotels / Cruises / Services','Client Payments','Tasks','History','Remarks'];
+
+    function buildRows(country){
+      return files.filter(f=>f.country===country).map(f=>{
+        const bk = bookings.filter(b=>b.fileId===f.id);
+        const bkTxt = bk.map(b=>{
+          const balance = (Number(b.total)||0)-(Number(b.paid)||0);
+          const parts = [typeLabel(b.type)+': '+(b.name||'')];
+          if(b.date) parts.push('date '+b.date);
+          if(b.bookBy) parts.push((b.temporary?'cancel by ':'book by ')+b.bookBy+(b.confirmed?' (done)':''));
+          if(b.payBy) parts.push('pay by '+b.payBy);
+          if(b.total || b.paid) parts.push('paid '+(b.paid||0)+'/'+(b.total||0)+' '+(b.currency||'')+(balance>0?' - owes '+balance:''));
+          return parts.join(', ');
+        }).join('  |  ');
+        const py = payments.filter(p=>p.fileId===f.id).map(p=>
+          (p.direction==='receive'?'Receive from ':'Pay to ')+(p.party||'')+': '+(p.amount||0)+' '+(p.currency||'')+
+          (p.dueDate?' due '+p.dueDate:'')+' ('+(p.status||'pending')+')'
+        ).join('  |  ');
+        const tkTxt = tasks.filter(t=>t.fileId===f.id).map(t=> (t.done?'[done] ':'[open] ')+t.title+(t.dueDate?' (due '+t.dueDate+')':'')).join('  |  ');
+        const hsTxt = history.filter(h=>h.fileId===f.id).sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(h=> (h.date||'')+': '+h.text).join('  |  ');
+        return [
+          f.fileNo||'', f.company||'', country==='egypt'?'Egypt':'Dubai', f.arrival||'', f.departure||'',
+          f.pax!=null?f.pax:'', f.guestName||'', f.guestContact||'', f.companyPhone||'', f.companyEmail||'',
+          f.hasTA ? (f.taName||'Yes') : 'No',
+          f.invoiceTotal!=null?f.invoiceTotal:'', f.invoiceCurrency||'',
+          f.bookingType==='group'?'Group':'Individual',
+          f.bookingType==='group' ? (f.groupStatus==='pending'?'Pending':'Confirmed') : '',
+          f.handledBy||'', boolTxt(f.visa), boolTxt(f.intlFlight), boolTxt(f.contact),
+          country==='egypt' ? boolTxt(f.passports) : '', country==='egypt' ? boolTxt(f.domestic) : '', country==='egypt' ? boolTxt(f.finalFiles) : '',
+          (country==='dubai' && f.visa) ? boolTxt(f.visaPassport) : '', (country==='dubai' && f.visa) ? boolTxt(f.visaPhoto) : '', (country==='dubai' && f.visa) ? boolTxt(f.visaBirthCert) : '',
+          bkTxt, py, tkTxt, hsTxt, f.remarks||''
+        ];
+      });
+    }
+
+    const wb = XLSX.utils.book_new();
+    ['egypt','dubai'].forEach(country=>{
+      const rows = [cols].concat(buildRows(country));
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = cols.map(()=>({wch:18}));
+      XLSX.utils.book_append_sheet(wb, ws, country==='egypt' ? 'Egypt' : 'Dubai');
+    });
+
+    const arrayBuf = XLSX.write(wb, {type:'array', bookType:'xlsx'});
+    const blob = new Blob([arrayBuf], {type:'application/octet-stream'});
+    try{
+      triggerDownload(blob, 'my-files-backup-' + todayStr() + '.xlsx');
+    }catch(e){
+      console.error(e);
+      showToast('Could not create the backup file.');
+    }
+  }
+  $('backupBtn').addEventListener('click', exportBackup);
+
+  /* ---------------- import from master Excel file ---------------- */
+  function toDateStr(v){
+    if(!v && v!==0) return '';
+    if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
+    if(typeof v === 'number'){
+      const d = new Date(Math.round((v-25569)*86400*1000));
+      if(!isNaN(d)) return d.toISOString().slice(0,10);
+    }
+    const d2 = new Date(v);
+    if(!isNaN(d2)) return d2.toISOString().slice(0,10);
+    return '';
+  }
+  function getField(row, keys){
+    for(const k of keys){
+      for(const actualKey in row){
+        if(actualKey.trim().toLowerCase() === k.toLowerCase()) return row[actualKey];
+      }
+    }
+    return '';
+  }
+  async function handleImportFile(file){
+    importInProgress = true;                       // pause the focus-refresh while rows are being written
+    try{ await handleImportFileInner(file); }
+    finally{ importInProgress = false; }
+  }
+  async function handleImportFileInner(file){
+    if(typeof XLSX === 'undefined'){ showToast("Import tool didn't load — check your connection and try again."); return; }
+    let wb;
+    try{
+      const buf = await file.arrayBuffer();
+      wb = XLSX.read(buf, {type:'array', cellDates:true});
+    }catch(e){ console.error(e); showToast('Could not read that file.'); return; }
+
+    function dedupeKey(country, fileNo, company, guestName, arrival){
+      const fn = (fileNo||'').trim().toLowerCase();
+      if(fn) return country + '::fileno::' + fn;
+      return country + '::composite::' + [(company||'').trim().toLowerCase(), (guestName||'').trim().toLowerCase(), arrival||''].join('::');
+    }
+    const existingByKey = {};
+    files.forEach(f=>{ existingByKey[dedupeKey(f.country, f.fileNo, f.company, f.guestName, f.arrival)] = f; });
+
+    let imported = 0;
+    let skipped = 0;
+    let failed = 0;
+    let processed = 0;
+    for(const sheetName of wb.SheetNames){
+      const lower = sheetName.toLowerCase();
+      let country = null;
+      if(lower.includes('dubai')) country = 'dubai';
+      else if(lower.includes('egypt')) country = 'egypt';
+      if(!country) continue;
+
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {defval:''});
+      for(const row of rows){
+        const fileNo = String(getField(row, ['SE FILE NO','FILE','FILE NO'])||'').trim();
+        const company = String(getField(row, ['AGENT'])||'').trim();
+        const guestName = String(getField(row, ['CLIENTS','CLIENTS NAME','CLIENT'])||'').trim();
+        if(!fileNo && !company && !guestName) continue;
+        processed++;
+        if(processed % 25 === 0) showToast('Importing… ' + processed + ' rows processed');
+
+        const arrival = toDateStr(getField(row, ['ARR','ARRIVAL']));
+        const departure = toDateStr(getField(row, ['DEP','DEPARTURE']));
+        const paxRaw = getField(row, ['PAX']);
+        const pax = paxRaw!=='' && !isNaN(Number(paxRaw)) ? Number(paxRaw) : null;
+        const hotels = String(getField(row, ['HOTELS','HOTEL'])||'').trim();
+        const cruise = String(getField(row, ['CRUISE'])||'').trim();
+        const visaRaw = String(getField(row, ['VISA'])||'').trim().toLowerCase();
+        const visa = !!visaRaw && !['no','n/a','-','0','none'].includes(visaRaw);
+        const handledBy = String(getField(row, ['BY'])||'').trim();
+        const remarks = String(getField(row, ['REMARKS'])||'').trim();
+        const totalRaw = getField(row, ['TOTAL','AMOUNT']);
+        const total = totalRaw!=='' && !isNaN(Number(totalRaw)) ? Number(totalRaw) : 0;
+        const isGroup = !!(pax && pax>=10);
+
+        const key = dedupeKey(country, fileNo, company, guestName, arrival||'');
+        const existing = existingByKey[key];
+
+        let newFileId;
+        if(existing){
+          newFileId = existing.id;
+          skipped++;
+        }else{
+          const fileData = {
+            country, fileNo, company, guestName, guestList:'',
+            arrival: arrival||'', departure: departure||'',
+            pax, handledBy,
+            intlFlight:false, arrFlightNo:'', arrFlightTime:'', depFlightNo:'', depFlightTime:'',
+            bookingType: isGroup?'group':'individual', groupStatus: isGroup?'confirmed':null,
+            visa, contact:false,
+            passports: country==='egypt' ? false : null,
+            domestic: country==='egypt' ? false : null,
+            finalFiles: country==='egypt' ? false : null,
+            visaPassport: (country==='dubai' && visa) ? false : null,
+            visaPhoto: (country==='dubai' && visa) ? false : null,
+            visaBirthCert: (country==='dubai' && visa) ? false : null,
+            visaDeadline: '', visaDeadlineDone: (country==='dubai' && visa) ? false : null,
+            remarks: remarks + (remarks ? ' ' : '') + '[imported]',
+            updatedAt: Date.now()
+          };
+          newFileId = await saveDoc('files', null, fileData);
+          if(!newFileId){ failed++; continue; }
+          existingByKey[key] = Object.assign({id:newFileId}, fileData);
+          imported++;
+        }
+
+        if(hotels && !bookings.some(b=>b.fileId===newFileId && b.type==='hotel' && b.name===hotels)){
+          const bdata = {fileId:newFileId, type:'hotel', name:hotels, date:'', bookBy:'', payBy:'', total:0, paid:0, currency:'', temporary:false, confirmed:false, note:'Imported — please check dates', updatedAt:Date.now()};
+          await saveDoc('bookings', null, bdata);
+        }
+        if(cruise && !bookings.some(b=>b.fileId===newFileId && b.type==='cruise' && b.name===cruise)){
+          const bdata = {fileId:newFileId, type:'cruise', name:cruise, date:'', bookBy:'', payBy:'', total:0, paid:0, currency:'', temporary:false, confirmed:false, note:'Imported — please check dates', updatedAt:Date.now()};
+          await saveDoc('bookings', null, bdata);
+        }
+        if(total && !payments.some(p=>p.fileId===newFileId && p.note==='Imported total — please check' && p.amount===total)){
+          const pdata = {fileId:newFileId, direction:'receive', party:guestName||company, amount:total, currency:'', dueDate:'', status:'pending', note:'Imported total — please check', updatedAt:Date.now()};
+          await saveDoc('payments', null, pdata);
+        }
+      }
+    }
+    render();
+    if(imported || skipped || failed){
+      const skippedLine = skipped ? (' ' + skipped + ' file(s) already existed and were left as-is (matched by file no.).') : '';
+      showToast('Imported ' + imported + ' new file(s).' + skippedLine + (failed ? ' ' + failed + ' row(s) could not be saved.' : '') + ' Please review dates, hotel/cruise details and payment amounts — the original sheet mixes a lot of this into free text, so only the main fields came across automatically.');
+    }else{
+      showToast("Didn't find an Egypt or Dubai sheet with recognizable columns in that file.");
+    }
+  }
+  $('importFileInput').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    e.target.value = '';
+    if(file) handleImportFile(file);
+  });
+
+  /* ---------------- tabs ---------------- */
+  document.querySelectorAll('nav.tabs button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      $('view-' + btn.dataset.view).classList.add('active');
+    });
+  });
+
+  /* ---------------- overlays ---------------- */
+  function openOverlay(id){ $(id).classList.add('open'); }
+  function closeOverlay(id){ $(id).classList.remove('open'); }
+  document.querySelectorAll('[data-close]').forEach(b=>{
+    b.addEventListener('click', (e)=>{ e.target.closest('.overlay').classList.remove('open'); });
+  });
+  document.querySelectorAll('.overlay').forEach(ov=>{
+    ov.addEventListener('click', (e)=>{ if(e.target === ov) ov.classList.remove('open'); });
+  });
+
+  function showToast(msg){
+    let toast = document.getElementById('appToast');
+    if(!toast){
+      toast = document.createElement('div');
+      toast.id = 'appToast';
+      toast.style.cssText = 'position:fixed; left:50%; bottom:calc(86px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); background:var(--ink); color:var(--paper); padding:11px 18px; border-radius:11px; font-size:13px; font-weight:600; z-index:60; max-width:88%; text-align:center; box-shadow:0 8px 22px rgba(0,0,0,.35); line-height:1.5;';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.style.display = 'block';
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(()=>{ toast.style.display = 'none'; }, 4000);
+  }
+
+  let confirmResolve = null;
+  function customConfirm(message){
+    return new Promise(resolve=>{
+      confirmResolve = resolve;
+      $('confirmMessage').textContent = message;
+      openOverlay('overlayConfirm');
+    });
+  }
+  function settleConfirm(result){
+    closeOverlay('overlayConfirm');
+    if(confirmResolve){ confirmResolve(result); confirmResolve = null; }
+  }
+  $('confirmYesBtn').addEventListener('click', ()=> settleConfirm(true));
+  $('confirmNoBtn').addEventListener('click', ()=> settleConfirm(false));
+  $('confirmCloseBtn').addEventListener('click', ()=> settleConfirm(false));
+  $('overlayConfirm').addEventListener('click', (e)=>{ if(e.target === $('overlayConfirm')) settleConfirm(false); });
+
+  $('fabBtn').addEventListener('click', ()=> openFileForm(null));
+
+  function setSeg(container, val){
+    container.querySelectorAll('button').forEach(b=> b.classList.toggle('active', b.dataset.val === val));
+  }
+  function getSeg(container){
+    const b = container.querySelector('button.active');
+    return b ? b.dataset.val : null;
+  }
+  document.querySelectorAll('.seg').forEach(seg=>{
+    seg.addEventListener('click', (e)=>{
+      const b = e.target.closest('button');
+      if(!b) return;
+      setSeg(seg, b.dataset.val);
+      if(seg.querySelector('.seg-type')) onBookingTypeChange();
+      if(seg.querySelector('.seg-btype')){ onBkTypeChange(); checkDateWarnings(); }
+      if(seg.querySelector('.seg-country')) onCountryChecklistChange();
+    });
+  });
+
+  /* ---------------- FILE FORM ---------------- */
+  function onBookingTypeChange(){
+    const type = getSeg(document.querySelector('#overlayFileForm .seg:has(.seg-type)')) || 'individual';
+    $('groupStatusBlock').style.display = type === 'group' ? 'block' : 'none';
+  }
+  function onCountryChecklistChange(){
+    const country = getSeg(document.querySelector('#overlayFileForm .seg:has(.seg-country)')) || 'egypt';
+    $('egyptChecklist').style.display = country === 'egypt' ? 'block' : 'none';
+    $('dubaiVisaChecklist').style.display = (country === 'dubai' && $('fVisa').checked) ? 'block' : 'none';
+    $('flightDetailsBlock').style.display = $('fIntlFlight').checked ? 'block' : 'none';
+  }
+  $('fVisa').addEventListener('change', onCountryChecklistChange);
+  $('fIntlFlight').addEventListener('change', onCountryChecklistChange);
+  $('fHasTA').addEventListener('change', ()=>{ $('taNameBlock').style.display = $('fHasTA').checked ? 'block' : 'none'; });
+
+  function openFileForm(id){
+    editingFileId = id;
+    const f = id ? files.find(x=>x.id===id) : null;
+    $('fileFormTitle').textContent = id ? 'Edit file' : 'New converted file';
+    setSeg(document.querySelector('#overlayFileForm .seg:has(.seg-country)'), (f && f.country) || 'egypt');
+    $('fFileNo').value = f ? (f.fileNo||'') : '';
+    $('fCompany').value = f ? (f.company||'') : '';
+    $('fClient').value = f ? (f.guestName||'') : '';
+    $('fGuestList').value = f ? (f.guestList||'') : '';
+    $('fGuestContact').value = f ? (f.guestContact||'') : '';
+    $('fCompanyPhone').value = f ? (f.companyPhone||'') : '';
+    $('fCompanyEmail').value = f ? (f.companyEmail||'') : '';
+    $('fHasTA').checked = f ? !!f.hasTA : false;
+    $('fTaName').value = f ? (f.taName||'') : '';
+    $('taNameBlock').style.display = $('fHasTA').checked ? 'block' : 'none';
+    $('fArrFlightNo').value = f ? (f.arrFlightNo||'') : '';
+    $('fArrFlightTime').value = f ? (f.arrFlightTime||'') : '';
+    $('fDepFlightNo').value = f ? (f.depFlightNo||'') : '';
+    $('fDepFlightTime').value = f ? (f.depFlightTime||'') : '';
+    $('fVisaDeadline').value = f ? (f.visaDeadline||'') : '';
+    $('fVisaDeadlineDone').checked = f ? !!f.visaDeadlineDone : false;
+    $('fArrival').value = f ? (f.arrival||'') : '';
+    $('fDeparture').value = f ? (f.departure||'') : '';
+    $('fDeparture').min = f && f.arrival ? f.arrival : '';
+    $('fPax').value = f ? (f.pax!=null?f.pax:'') : '';
+    $('fInvoiceTotal').value = f ? (f.invoiceTotal!=null?f.invoiceTotal:'') : '';
+    $('fInvoiceCurrency').value = f ? (f.invoiceCurrency||'') : '';
+    $('fHandledBy').value = f ? (f.handledBy||'') : '';
+    $('fRemarks').value = f ? (f.remarks||'') : '';
+    $('fVisa').checked = f ? !!f.visa : false;
+    $('fIntlFlight').checked = f ? !!f.intlFlight : false;
+    $('fContact').checked = f ? !!f.contact : false;
+    $('fPassports').checked = f ? !!f.passports : false;
+    $('fDomestic').checked = f ? !!f.domestic : false;
+    $('fFinalFiles').checked = f ? !!f.finalFiles : false;
+    $('fVisaPassport').checked = f ? !!f.visaPassport : false;
+    $('fVisaPhoto').checked = f ? !!f.visaPhoto : false;
+    $('fVisaBirthCert').checked = f ? !!f.visaBirthCert : false;
+    const defaultType = f ? (f.bookingType || (f.pax>=10?'group':'individual')) : 'individual';
+    const typeSeg = document.querySelector('#overlayFileForm .seg:has(.seg-type)');
+    setSeg(typeSeg, defaultType);
+    delete typeSeg.dataset.touched;
+    setSeg(document.querySelector('#overlayFileForm .seg:has(.seg-gstatus)'), (f && f.groupStatus) || 'confirmed');
+    onBookingTypeChange();
+    onCountryChecklistChange();
+    $('deleteFileBtn').style.display = id ? 'block' : 'none';
+    openOverlay('overlayFileForm');
+  }
+
+  $('fArrival').addEventListener('change', ()=>{
+    const val = $('fArrival').value;
+    $('fDeparture').min = val || '';
+    if(val && (!$('fDeparture').value || $('fDeparture').value < val)){
+      $('fDeparture').value = val;
+    }
+  });
+  $('fPax').addEventListener('input', ()=>{
+    const n = Number($('fPax').value)||0;
+    const seg = document.querySelector('#overlayFileForm .seg:has(.seg-type)');
+    if(!seg.dataset.touched){
+      setSeg(seg, n>=10 ? 'group' : 'individual');
+      onBookingTypeChange();
+    }
+  });
+  document.querySelector('#overlayFileForm .seg:has(.seg-type)').addEventListener('click', function(){
+    this.dataset.touched = '1';
+  });
+
+  $('saveFileBtn').addEventListener('click', async ()=>{
+    const bookingType = getSeg(document.querySelector('#overlayFileForm .seg:has(.seg-type)')) || 'individual';
+    const country = getSeg(document.querySelector('#overlayFileForm .seg:has(.seg-country)')) || 'egypt';
+    if($('fArrival').value && $('fDeparture').value && $('fDeparture').value < $('fArrival').value){
+      showToast('Departure must be the same day as arrival, or later.');
+      return;
+    }
+    const data = {
+      country,
+      fileNo: $('fFileNo').value.trim(),
+      company: $('fCompany').value.trim(),
+      guestName: $('fClient').value.trim(),
+      guestList: $('fGuestList').value.trim(),
+      guestContact: $('fGuestContact').value.trim(),
+      companyPhone: $('fCompanyPhone').value.trim(),
+      companyEmail: $('fCompanyEmail').value.trim(),
+      hasTA: $('fHasTA').checked,
+      taName: $('fHasTA').checked ? $('fTaName').value.trim() : '',
+      arrival: $('fArrival').value,
+      departure: $('fDeparture').value,
+      pax: $('fPax').value ? Math.round(Number($('fPax').value)) : null,
+      invoiceTotal: $('fInvoiceTotal').value ? Number($('fInvoiceTotal').value) : null,
+      invoiceCurrency: $('fInvoiceCurrency').value.trim(),
+      handledBy: $('fHandledBy').value.trim(),
+      bookingType,
+      groupStatus: bookingType==='group' ? (getSeg(document.querySelector('#overlayFileForm .seg:has(.seg-gstatus)'))||'confirmed') : null,
+      visa: $('fVisa').checked,
+      intlFlight: $('fIntlFlight').checked,
+      arrFlightNo: $('fIntlFlight').checked ? $('fArrFlightNo').value.trim() : '',
+      arrFlightTime: $('fIntlFlight').checked ? $('fArrFlightTime').value.trim() : '',
+      depFlightNo: $('fIntlFlight').checked ? $('fDepFlightNo').value.trim() : '',
+      depFlightTime: $('fIntlFlight').checked ? $('fDepFlightTime').value.trim() : '',
+      contact: $('fContact').checked,
+      passports: country==='egypt' ? $('fPassports').checked : null,
+      domestic: country==='egypt' ? $('fDomestic').checked : null,
+      finalFiles: country==='egypt' ? $('fFinalFiles').checked : null,
+      visaPassport: (country==='dubai' && $('fVisa').checked) ? $('fVisaPassport').checked : null,
+      visaPhoto: (country==='dubai' && $('fVisa').checked) ? $('fVisaPhoto').checked : null,
+      visaBirthCert: (country==='dubai' && $('fVisa').checked) ? $('fVisaBirthCert').checked : null,
+      visaDeadline: (country==='dubai' && $('fVisa').checked) ? $('fVisaDeadline').value : '',
+      visaDeadlineDone: (country==='dubai' && $('fVisa').checked) ? $('fVisaDeadlineDone').checked : null,
+      remarks: $('fRemarks').value.trim(),
+      updatedAt: Date.now()
+    };
+    if(!data.company && !data.fileNo){ showToast('Add at least a company or a file number'); return; }
+    const oldFile = editingFileId ? files.find(x=>x.id===editingFileId) : null;
+    const savedId = await saveDoc('files', editingFileId, data);
+    if(!savedId) return;   // keep the form open so nothing typed is lost
+    if(oldFile){
+      for(const key in CHECKLIST_LABELS){
+        const before = !!oldFile[key];
+        const after = !!data[key];
+        if(before !== after){
+          await saveDoc('history', null, {
+            fileId: editingFileId,
+            text: CHECKLIST_LABELS[key] + (after ? ': done' : ': undone'),
+            date: todayStr(),
+            auto: true,
+            updatedAt: Date.now()
+          });
+        }
+      }
+    }
+    closeOverlay('overlayFileForm');
+    render();
+  });
+
+  $('deleteFileBtn').addEventListener('click', async ()=>{
+    if(!editingFileId) return;
+    if(!(await customConfirm('Delete this file and everything linked to it (bookings, payments, tasks, history)?'))) return;
+    const fid = editingFileId;
+    try{
+      await apiFetch('/api/files/' + fid + '/cascade', {method:'DELETE'});   // file + everything linked to it
+    }catch(e){
+      if(!(e instanceof ApiError && e.status === 404)){ console.error(e); reportApiFailure(e, 'delete this file'); return; }
+    }
+    files = files.filter(x=>x.id!==fid);
+    bookings = bookings.filter(x=>x.fileId!==fid);
+    payments = payments.filter(x=>x.fileId!==fid);
+    tasks = tasks.filter(x=>x.fileId!==fid);
+    history = history.filter(x=>x.fileId!==fid);
+    currentDetailFileId = null;
+    closeOverlay('overlayFileForm');
+    closeOverlay('overlayFileDetail');
+    render();
+  });
+
+  /* ---------------- FILE DETAIL ---------------- */
+  function openFileDetail(id){
+    currentDetailFileId = id;
+    renderDetail();
+    openOverlay('overlayFileDetail');
+  }
+  $('editFileBtn').addEventListener('click', ()=>{ if(currentDetailFileId) openFileForm(currentDetailFileId); });
+  $('printFileBtn').addEventListener('click', ()=>{ if(currentDetailFileId) printFileSummary(currentDetailFileId); });
+
+  function duplicateFile(fileId){
+    const src = files.find(x=>x.id===fileId);
+    if(!src) return;
+    closeOverlay('overlayFileDetail');
+    openFileForm(null);
+    setSeg(document.querySelector('#overlayFileForm .seg:has(.seg-country)'), src.country || 'egypt');
+    $('fCompany').value = src.company || '';
+    $('fPax').value = src.pax!=null ? src.pax : '';
+    $('fCompanyPhone').value = src.companyPhone || '';
+    $('fCompanyEmail').value = src.companyEmail || '';
+    $('fHandledBy').value = src.handledBy || '';
+    $('fHasTA').checked = !!src.hasTA;
+    $('fTaName').value = src.taName || '';
+    $('taNameBlock').style.display = $('fHasTA').checked ? 'block' : 'none';
+    $('fVisa').checked = !!src.visa;
+    $('fIntlFlight').checked = !!src.intlFlight;
+    onCountryChecklistChange();
+    $('fileFormTitle').textContent = 'New file (copied from ' + (src.company || src.fileNo || 'a previous file') + ')';
+    showToast('Pre-filled from a similar file — update the file no., dates and guest details.');
+  }
+  $('duplicateFileBtn').addEventListener('click', ()=>{ if(currentDetailFileId) duplicateFile(currentDetailFileId); });
+
+  function buildShareText(f){
+    const bk = bookings.filter(b=>b.fileId===f.id);
+    const lines = [];
+    lines.push([f.company, f.fileNo].filter(Boolean).join(' - ') || fileTitle(f));
+    if(f.guestName) lines.push('Guest: ' + f.guestName + (f.pax!=null ? ' (' + f.pax + ' pax)' : ''));
+    else if(f.pax!=null) lines.push('Guests: ' + f.pax);
+    if(f.arrival || f.departure) lines.push('Dates: ' + fmtDate(f.arrival) + ' -> ' + fmtDate(f.departure));
+    if(f.intlFlight && (f.arrFlightNo || f.depFlightNo)){
+      if(f.arrFlightNo || f.arrFlightTime) lines.push('Arrival flight: ' + [f.arrFlightNo, f.arrFlightTime].filter(Boolean).join(' '));
+      if(f.depFlightNo || f.depFlightTime) lines.push('Departure flight: ' + [f.depFlightNo, f.depFlightTime].filter(Boolean).join(' '));
+    }
+    bk.forEach(b=> lines.push(typeLabel(b.type) + ': ' + (b.name||'') + (b.date ? ' (' + fmtDate(b.date) + ')' : '')));
+    if(f.hasTA) lines.push('TA traveling: ' + (f.taName || 'Yes'));
+    if(f.guestContact) lines.push('Guest contact: ' + f.guestContact);
+    if(f.companyPhone || f.companyEmail) lines.push('Company contact: ' + [f.companyPhone, f.companyEmail].filter(Boolean).join(' / '));
+    if(f.remarks) lines.push('Notes: ' + f.remarks);
+    if(f.handledBy) lines.push('Handled by: ' + f.handledBy);
+    return lines.join('\n');
+  }
+  function openShareSheet(fileId){
+    const f = files.find(x=>x.id===fileId);
+    if(!f) return;
+    const text = buildShareText(f);
+    $('shareText').value = text;
+    $('shareWhatsappBtn').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+    openOverlay('overlayShare');
+  }
+  $('shareFileBtn').addEventListener('click', ()=>{ if(currentDetailFileId) openShareSheet(currentDetailFileId); });
+  $('shareText').addEventListener('click', ()=> $('shareText').select());
+  $('shareCopyBtn').addEventListener('click', async ()=>{
+    const text = $('shareText').value;
+    try{
+      await navigator.clipboard.writeText(text);
+      showToast('Copied to clipboard.');
+    }catch(e){
+      try{
+        $('shareText').select();
+        document.execCommand('copy');
+        showToast('Copied to clipboard.');
+      }catch(e2){
+        showToast('Could not copy automatically — tap the text box, select all, and copy manually.');
+      }
+    }
+  });
+  $('cancelFileBtn').addEventListener('click', async ()=>{
+    if(!currentDetailFileId) return;
+    const f = files.find(x=>x.id===currentDetailFileId);
+    if(!f) return;
+    if(f.cancelled){
+      if(!(await customConfirm('Restore this file back to your active files?'))) return;
+      const data = Object.assign({}, f, {cancelled:false, cancelledDate:'', updatedAt:Date.now()});
+      delete data.id;
+      if(!(await saveDoc('files', f.id, data))) return;
+      await saveDoc('history', null, {fileId:f.id, text:'File restored', date:todayStr(), auto:true, updatedAt:Date.now()});
+    }else{
+      if(!(await customConfirm('Mark this file as cancelled? It will move out of your active files into the Cancelled tab.'))) return;
+      const data = Object.assign({}, f, {cancelled:true, cancelledDate:todayStr(), updatedAt:Date.now()});
+      delete data.id;
+      if(!(await saveDoc('files', f.id, data))) return;
+      await saveDoc('history', null, {fileId:f.id, text:'File cancelled', date:todayStr(), auto:true, updatedAt:Date.now()});
+    }
+    render();
+    renderDetail();
+  });
+
+  function printFileSummary(fileId){
+    const f = files.find(x=>x.id===fileId);
+    if(!f) return;
+    const bk = bookings.filter(b=>b.fileId===fileId);
+    const py = payments.filter(p=>p.fileId===fileId);
+    const tk = tasks.filter(t=>t.fileId===fileId);
+    const hs = history.filter(h=>h.fileId===fileId).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+
+    let html = `<h2>${esc(f.company||f.fileNo||'File')}</h2>`;
+    html += `<div class="pline"><b>File No:</b> ${esc(f.fileNo||'—')} &nbsp; <b>Country:</b> ${f.country==='dubai'?'Dubai':'Egypt'}</div>`;
+    html += `<div class="pline"><b>Guest:</b> ${esc(f.guestName||'—')} &nbsp; <b>Guests:</b> ${f.pax!=null?f.pax:'—'}</div>`;
+    if(f.invoiceTotal!=null) html += `<div class="pline"><b>Invoice total:</b> ${Number(f.invoiceTotal).toLocaleString()} ${esc(f.invoiceCurrency||'')}</div>`;
+    if(f.guestContact) html += `<div class="pline"><b>Guest contact:</b> ${esc(f.guestContact)}</div>`;
+    if(f.companyPhone||f.companyEmail) html += `<div class="pline"><b>Company contact:</b> ${[esc(f.companyPhone),esc(f.companyEmail)].filter(Boolean).join(' · ')}</div>`;
+    if(f.hasTA) html += `<div class="pline"><b>TA traveling:</b> ${esc(f.taName||'Yes')}</div>`;
+    html += `<div class="pline"><b>Dates:</b> ${fmtDate(f.arrival)} &rarr; ${fmtDate(f.departure)}</div>`;
+    if(f.guestList) html += `<div class="pline"><b>Guest list:</b><br>${esc(f.guestList).replace(/\n/g,'<br>')}</div>`;
+    if(f.intlFlight) html += `<div class="pline"><b>Flight:</b> Arr ${esc([f.arrFlightNo,f.arrFlightTime].filter(Boolean).join(' · ')||'—')} | Dep ${esc([f.depFlightNo,f.depFlightTime].filter(Boolean).join(' · ')||'—')}</div>`;
+    if(f.handledBy) html += `<div class="pline"><b>Handled by:</b> ${esc(f.handledBy)}</div>`;
+    if(f.country==='dubai' && f.visa && f.visaDeadline) html += `<div class="pline"><b>Visa deadline:</b> ${fmtDate(f.visaDeadline)}${f.visaDeadlineDone?' (submitted)':''}</div>`;
+    if(f.remarks) html += `<div class="pline"><b>Remarks:</b> ${esc(f.remarks)}</div>`;
+
+    if(bk.length){
+      html += `<div class="psection">Hotels / cruises / services</div>`;
+      bk.forEach(b=>{
+        const balance = (Number(b.total)||0)-(Number(b.paid)||0);
+        html += `<div class="pline">${typeIcon(b.type)} <b>${esc(b.name)}</b> — ${fmtDate(b.date)||'no date'}${(b.total||b.paid)?` — paid ${b.paid||0}/${b.total||0} ${esc(b.currency||'')}${balance>0?' (owes '+balance+')':''}`:''}</div>`;
+      });
+    }
+    if(py.length){
+      html += `<div class="psection">Payments</div>`;
+      py.forEach(p=>{
+        html += `<div class="pline">${p.direction==='receive'?'Receive from':'Pay to'} ${esc(p.party||'')} — ${p.amount||0} ${esc(p.currency||'')} ${p.dueDate?'due '+fmtDate(p.dueDate):''} (${p.status||'pending'})</div>`;
+      });
+    }
+    if(tk.length){
+      html += `<div class="psection">Tasks</div>`;
+      tk.forEach(t=>{
+        html += `<div class="pline">${t.done?'☑':'☐'} ${esc(t.title)}${t.dueDate?' — '+fmtDate(t.dueDate):''}</div>`;
+      });
+    }
+    if(hs.length){
+      html += `<div class="psection">History</div>`;
+      hs.forEach(h=>{
+        html += `<div class="pline">${fmtDate(h.date)} — ${esc(h.text)}</div>`;
+      });
+    }
+
+    // Print straight from this page. The print stylesheet hides everything except #printArea.
+    $('printArea').innerHTML = html;
+    try{
+      window.print();
+    }catch(e){
+      // Print dialog unavailable — hand over a standalone file instead so it can still be printed elsewhere.
+      console.error(e);
+      const fullDoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(f.company||f.fileNo||'File summary') + '</title>' +
+        '<style>body{font-family:Arial,Helvetica,sans-serif;color:#111;padding:28px;max-width:700px;margin:0 auto;}' +
+        'h2{margin:0 0 10px;}.pline{margin:4px 0;font-size:14px;line-height:1.5;}' +
+        '.psection{margin-top:18px;font-weight:800;font-size:13px;text-transform:uppercase;border-bottom:1px solid #999;padding-bottom:4px;}</style>' +
+        '</head><body>' + html + '</body></html>';
+      const niceName = (f.company || f.fileNo || 'file').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g,'').toLowerCase() || 'file';
+      triggerDownload(new Blob([fullDoc], {type:'text/html'}), niceName + '-summary.html');
+      showToast('Summary downloaded — open it and print or save as PDF from there.');
+    }
+  }
+
+  function bookingAlerts(b){
+    // returns array of {date, label, overdue}
+    const out = [];
+    if(b.bookBy && !b.confirmed){
+      const d = daysUntil(b.bookBy);
+      out.push({date:b.bookBy, label:(b.temporary?'Cancel hold by':'Book by'), overdue:d<0, upcoming:d>=0 && d<=7});
+    }
+    const balance = (Number(b.total)||0) - (Number(b.paid)||0);
+    if(b.payBy && balance>0){
+      const d = daysUntil(b.payBy);
+      out.push({date:b.payBy, label:'Pay by', overdue:d<0, upcoming:d>=0 && d<=7});
+    }
+    return out;
+  }
+
+  function visaDeadlineAlert(f, push){
+    // Dubai-only: visa submission deadline
+    if(f.country==='dubai' && f.visa && f.visaDeadline && !f.visaDeadlineDone){
+      const d = daysUntil(f.visaDeadline);
+      push({date:f.visaDeadline, label:'Visa submission deadline', overdue:d<0, upcoming:d>=0 && d<=7, fileId:f.id});
+    }
+  }
+
+  function fileFlags(f){
+    const fid = f.id;
+    const bk = bookings.filter(b=>b.fileId===fid);
+    const py = payments.filter(x=>x.fileId===fid);
+    const tk = tasks.filter(x=>x.fileId===fid);
+    let overdue = 0, upcoming = 0;
+    bk.forEach(b=> bookingAlerts(b).forEach(a=>{ if(a.overdue) overdue++; else if(a.upcoming) upcoming++; }));
+    py.forEach(p=>{
+      if(p.status!=='paid' && p.dueDate){ const d=daysUntil(p.dueDate); if(d<0) overdue++; else if(d<=7) upcoming++; }
+    });
+    tk.forEach(t=>{
+      if(!t.done && t.dueDate){ const d=daysUntil(t.dueDate); if(d<0) overdue++; else if(d<=7) upcoming++; }
+    });
+    visaDeadlineAlert(f, a=>{ if(a.overdue) overdue++; else if(a.upcoming) upcoming++; });
+    const dupDates = hasDuplicateDates(bk);
+    const groupPending = f.bookingType==='group' && f.groupStatus==='pending';
+    return {overdue, upcoming, groupPending, dupDates, bkCount:bk.length, pyCount:py.length};
+  }
+
+  function isStayType(t){ return t==='hotel' || t==='cruise'; }
+  function hasDuplicateDates(list){
+    const seen = {};
+    let dup = false;
+    list.filter(b=>isStayType(b.type)).forEach(b=>{ if(b.date){ seen[b.date] = (seen[b.date]||0)+1; if(seen[b.date]>1) dup = true; } });
+    return dup;
+  }
+
+  function renderDetail(){
+    const f = files.find(x=>x.id===currentDetailFileId);
+    if(!f){ closeOverlay('overlayFileDetail'); return; }
+    $('detailClient').textContent = (f.company || f.fileNo || 'File') + (f.fileNo && f.company ? ' — ' + f.fileNo : '');
+    if(f.cancelled){
+      $('cancelFileBtn').textContent = '♻️';
+      $('cancelFileBtn').title = 'Restore this file';
+    }else{
+      $('cancelFileBtn').textContent = '🚫';
+      $('cancelFileBtn').title = 'Cancel this file';
+    }
+    const flags = fileFlags(f);
+    let badges = `<span class="pill ${f.country==='dubai'?'dubai':'egypt'}">${f.country==='dubai'?'Dubai':'Egypt'}</span>`;
+    if(f.cancelled) badges += ` <span class="pill overdue">Cancelled${f.cancelledDate?' '+fmtDate(f.cancelledDate):''}</span>`;
+    badges += ` <span class="pill">${f.bookingType==='group'?'Group':'Individual'}</span>`;
+    if(f.bookingType==='group'){
+      badges += f.groupStatus==='pending' ? ' <span class="pill warn">Pending — money/names missing</span>' : ' <span class="pill done">Confirmed</span>';
+    }
+    if(flags.overdue) badges += ` <span class="pill overdue">${flags.overdue} overdue</span>`;
+    if(flags.dupDates) badges += ` <span class="pill warn">⚠ duplicate dates</span>`;
+    const checkItems = [
+      ['Visa', f.visa], ['Intl. flight', f.intlFlight], ['Contact', f.contact]
+    ];
+    if(f.country==='egypt') checkItems.push(['Passports', f.passports], ['Domestic', f.domestic], ['Final files', f.finalFiles]);
+    if(f.country==='dubai' && f.visa) checkItems.push(['Visa passport', f.visaPassport], ['Visa photo', f.visaPhoto], ['Birth cert.', f.visaBirthCert]);
+    const checklistHtml = checkItems.map(([label,val])=>`<span class="pill ${val?'done':'overdue'}">${val?'✓':'✕'} ${esc(label)}</span>`).join(' ');
+
+    const fileBookings = bookings.filter(b=>b.fileId===f.id);
+    const totalCost = fileBookings.reduce((s,b)=> s + (Number(b.total)||0), 0);
+    const totalReceive = payments.filter(p=>p.fileId===f.id && p.direction==='receive').reduce((s,p)=> s + (Number(p.amount)||0), 0);
+    const margin = totalReceive - totalCost;
+    const marginCurrency = (fileBookings.find(b=>b.currency)||{}).currency || (payments.find(p=>p.fileId===f.id && p.currency)||{}).currency || '';
+
+    let flightHtml = '';
+    if(f.intlFlight && (f.arrFlightNo || f.depFlightNo)){
+      const bits = [];
+      if(f.arrFlightNo || f.arrFlightTime) bits.push('Arr ' + [f.arrFlightNo, f.arrFlightTime].filter(Boolean).join(' · '));
+      if(f.depFlightNo || f.depFlightTime) bits.push('Dep ' + [f.depFlightNo, f.depFlightTime].filter(Boolean).join(' · '));
+      flightHtml = '<b>Flight:</b> ' + esc(bits.join('  |  ')) + '<br>';
+    }
+    let visaDeadlineHtml = '';
+    if(f.country==='dubai' && f.visa && f.visaDeadline){
+      const overdue = !f.visaDeadlineDone && daysUntil(f.visaDeadline)<0;
+      visaDeadlineHtml = '<b>Visa deadline:</b> ' + fmtDate(f.visaDeadline) + (f.visaDeadlineDone?' (submitted)':overdue?' <span style="color:var(--red);font-weight:700;">(overdue)</span>':'') + '<br>';
+    }
+
+    $('detailMeta').innerHTML = `
+      <div>${badges}</div>
+      <div style="margin-top:10px; font-size:13.5px; line-height:1.9;">
+        ${f.company ? '<b>Company:</b> <a href="#" id="companyFilterLink" style="color:var(--teal);">'+esc(f.company)+'</a><br>' : ''}
+        ${f.guestName ? '<b>Guest:</b> '+esc(f.guestName)+(f.guestContact?' ('+esc(f.guestContact)+')':'')+'<br>' : ''}
+        ${f.guestList ? '<b>Guest list:</b><br>'+esc(f.guestList).replace(/\n/g,'<br>')+'<br>' : ''}
+        ${(f.companyPhone||f.companyEmail) ? '<b>Company contact:</b> '+[esc(f.companyPhone),esc(f.companyEmail)].filter(Boolean).join(' · ')+'<br>' : ''}
+        ${f.hasTA ? '<b>TA traveling:</b> '+(f.taName?esc(f.taName):'Yes')+'<br>' : ''}
+        ${(f.arrival||f.departure) ? '<b>Dates:</b> '+fmtDate(f.arrival)+' &rarr; '+fmtDate(f.departure)+'<br>' : ''}
+        ${f.pax!=null ? '<b>Guests:</b> '+f.pax+'<br>' : ''}
+        ${f.invoiceTotal!=null ? '<b>Invoice total:</b> '+Number(f.invoiceTotal).toLocaleString()+' '+esc(f.invoiceCurrency||'')+'<br>' : ''}
+        ${flightHtml}
+        ${visaDeadlineHtml}
+        ${f.handledBy ? '<b>Handled by:</b> '+esc(f.handledBy)+'<br>' : ''}
+        ${(totalCost || totalReceive) ? '<b>Est. margin:</b> '+margin.toLocaleString()+' '+esc(marginCurrency)+' <span class="muted">(receive '+totalReceive.toLocaleString()+' − cost '+totalCost.toLocaleString()+')</span><br>' : ''}
+        ${f.remarks ? '<b>Remarks:</b> '+esc(f.remarks) : ''}
+      </div>
+      <div class="badges-row">${checklistHtml}</div>`;
+    const companyLink = document.getElementById('companyFilterLink');
+    if(companyLink){
+      companyLink.addEventListener('click', (e)=>{
+        e.preventDefault();
+        closeOverlay('overlayFileDetail');
+        document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+        document.querySelector('nav.tabs button[data-view="files"]').classList.add('active');
+        document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+        $('view-files').classList.add('active');
+        $('fileSearch').value = f.company;
+        render();
+      });
+    }
+
+    const bk = bookings.filter(b=>b.fileId===currentDetailFileId).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+    const dateCounts = {};
+    bk.filter(b=>isStayType(b.type)).forEach(b=>{ if(b.date) dateCounts[b.date] = (dateCounts[b.date]||0)+1; });
+    $('detailBookings').innerHTML = bk.length ? bk.map(b=>{
+      const alerts = bookingAlerts(b);
+      const overdueAny = alerts.some(a=>a.overdue);
+      const isDup = isStayType(b.type) && b.date && dateCounts[b.date] > 1;
+      const outOfRange = b.date && f.arrival && f.departure && (b.date < f.arrival || b.date > f.departure);
+      const balance = (Number(b.total)||0) - (Number(b.paid)||0);
+      let meta = [];
+      if(b.date) meta.push('Date: ' + fmtDate(b.date));
+      if(b.bookBy) meta.push((b.temporary?'Cancel hold by ':'Book by ') + fmtDate(b.bookBy) + (b.confirmed?' ✓':''));
+      if(b.payBy) meta.push('Pay by ' + fmtDate(b.payBy));
+      if(b.total || b.paid) meta.push('Paid ' + (b.paid||0) + ' / ' + (b.total||0) + ' ' + (b.currency||'') + (balance>0?' (owe '+balance+')':''));
+      if(isDup) meta.push('⚠ same date as another booking');
+      if(outOfRange) meta.push('⚠ outside file dates');
+      return `<div class="bk-card ${overdueAny||isDup||outOfRange?'dup':''}" data-edit-bk="${b.id}">
+        <div class="bname"><span class="type-icon">${typeIcon(b.type)}</span> ${esc(b.name||typeLabel(b.type))}</div>
+        <div class="bmeta">${meta.map(esc).join(' · ')}</div>
+      </div>`;
+    }).join('') : '<div class="empty">Nothing added yet</div>';
+
+    const py = payments.filter(p=>p.fileId===currentDetailFileId).sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||''));
+    $('detailPayments').innerHTML = py.length ? py.map(p=>{
+      const overdue = p.status!=='paid' && p.dueDate && daysUntil(p.dueDate)<0;
+      return `<div class="item-row" data-edit-py="${p.id}" style="cursor:pointer;">
+        <div class="dot" style="background:${p.direction==='receive'?'var(--teal)':'var(--sand)'}"></div>
+        <div class="body">
+          <div class="ttl">${p.direction==='receive'?'Receive from':'Pay to'} ${esc(p.party||'')}</div>
+          <div class="meta">${fmtDate(p.dueDate)} ${overdue?'· overdue':''} ${p.status==='paid'?'· paid':''}</div>
+        </div>
+        <div class="amt">${p.amount||0} ${esc(p.currency||'')}</div>
+      </div>`;
+    }).join('') : '<div class="empty">No payments recorded</div>';
+
+    const tk = tasks.filter(x=>x.fileId===currentDetailFileId).sort((a,b)=>{
+      if(a.done!==b.done) return a.done?1:-1;
+      return (a.dueDate||'9999').localeCompare(b.dueDate||'9999');
+    });
+    $('detailTasks').innerHTML = tk.length ? tk.map(t=>{
+      const overdue = !t.done && t.dueDate && daysUntil(t.dueDate)<0;
+      const metaBits = [];
+      if(t.dueDate) metaBits.push(fmtDate(t.dueDate) + (overdue?' · overdue':''));
+      if(t.note) metaBits.push(t.note);
+      return `<div class="checkline ${t.done?'done':''}">
+        <input type="checkbox" data-toggle-task="${t.id}" ${t.done?'checked':''}>
+        <div class="body" data-edit-tk="${t.id}" style="cursor:pointer;">
+          <div class="ttl">${esc(t.title)}</div>
+          ${metaBits.length ? `<div class="meta" style="${overdue?'color:var(--red);font-weight:700;':''}">${esc(metaBits.join(' · '))}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('') : '<div class="empty">No tasks yet</div>';
+    $('detailTasks').querySelectorAll('[data-edit-tk]').forEach(el=> el.addEventListener('click', ()=> openTaskForm(el.dataset.editTk)));
+    $('detailTasks').querySelectorAll('[data-toggle-task]').forEach(el=> el.addEventListener('change', ()=> toggleTaskDone(el.dataset.toggleTask, el.checked)));
+
+    const hs = history.filter(x=>x.fileId===currentDetailFileId).sort((a,b)=>{
+      const d = (b.date||'').localeCompare(a.date||'');
+      return d !== 0 ? d : (b.updatedAt||0)-(a.updatedAt||0);
+    });
+    $('detailHistory').innerHTML = hs.length ? hs.map(h=>`
+      <div class="item-row" data-edit-hs="${h.id}" style="cursor:pointer;">
+        <div class="dot" style="background:${h.auto?'var(--ink-soft)':'var(--gold)'}"></div>
+        <div class="body">
+          <div class="ttl">${esc(h.text)}</div>
+          <div class="meta">${fmtDate(h.date)}${h.auto?' · auto':''}</div>
+        </div>
+      </div>`).join('') : '<div class="empty">Nothing logged yet</div>';
+    $('detailHistory').querySelectorAll('[data-edit-hs]').forEach(el=> el.addEventListener('click', ()=> openHistoryForm(el.dataset.editHs)));
+
+    $('detailBookings').querySelectorAll('[data-edit-bk]').forEach(el=> el.addEventListener('click', ()=> openBookingForm(el.dataset.editBk)));
+    $('detailPayments').querySelectorAll('[data-edit-py]').forEach(el=> el.addEventListener('click', ()=> openPaymentForm(el.dataset.editPy)));
+  }
+
+  $('addBookingBtn').addEventListener('click', ()=> openBookingForm(null));
+  $('addPaymentBtn').addEventListener('click', ()=> openPaymentForm(null));
+
+  /* ---------------- BOOKING FORM ---------------- */
+  function onBkTypeChange(){
+    const t = getSeg(document.querySelector('#overlayBookingForm .seg:has(.seg-btype)')) || 'hotel';
+    $('bookingFormTitle').textContent = typeIcon(t) + ' ' + typeLabel(t) + ' booking';
+  }
+  function onBkTemporaryChange(){
+    $('bkConfirmedLabel').textContent = $('bkTemporary').checked ? 'Hold cancelled' : 'Booked / confirmed';
+  }
+  $('bkTemporary').addEventListener('change', onBkTemporaryChange);
+  $('bkDate').addEventListener('input', checkDateWarnings);
+  function checkDateWarnings(){
+    const date = $('bkDate').value;
+    const type = getSeg(document.querySelector('#overlayBookingForm .seg:has(.seg-btype)')) || 'hotel';
+    if(!date || !currentDetailFileId){ $('dupWarning').style.display='none'; $('rangeWarning').style.display='none'; return; }
+    const clash = isStayType(type) && bookings.some(b => b.fileId===currentDetailFileId && isStayType(b.type) && b.date===date && b.id!==editingBookingId);
+    $('dupWarning').style.display = clash ? 'block' : 'none';
+    const f = files.find(x=>x.id===currentDetailFileId);
+    const outOfRange = f && f.arrival && f.departure && (date < f.arrival || date > f.departure);
+    $('rangeWarning').style.display = outOfRange ? 'block' : 'none';
+  }
+
+  function openBookingForm(id){
+    editingBookingId = id;
+    const b = id ? bookings.find(x=>x.id===id) : null;
+    setSeg(document.querySelector('#overlayBookingForm .seg:has(.seg-btype)'), (b && b.type) || 'hotel');
+    onBkTypeChange();
+    $('bkName').value = b ? (b.name||'') : '';
+    $('bkDate').value = b ? (b.date||'') : '';
+    $('bkBookBy').value = b ? (b.bookBy||'') : '';
+    $('bkPayBy').value = b ? (b.payBy||'') : '';
+    $('bkTotal').value = b ? (b.total!=null?b.total:'') : '';
+    $('bkPaid').value = b ? (b.paid!=null?b.paid:'') : '';
+    $('bkCurrency').value = b ? (b.currency||'') : '';
+    $('bkTemporary').checked = b ? !!b.temporary : false;
+    $('bkConfirmed').checked = b ? !!b.confirmed : false;
+    onBkTemporaryChange();
+    $('bkNote').value = b ? (b.note||'') : '';
+    $('deleteBookingBtn').style.display = id ? 'block' : 'none';
+    checkDateWarnings();
+    openOverlay('overlayBookingForm');
+  }
+  $('saveBookingBtn').addEventListener('click', async ()=>{
+    if(!currentDetailFileId) return;
+    const name = $('bkName').value.trim();
+    if(!name){ showToast('Add a name'); return; }
+    const data = {
+      fileId: currentDetailFileId,
+      type: getSeg(document.querySelector('#overlayBookingForm .seg:has(.seg-btype)')) || 'hotel',
+      name,
+      date: $('bkDate').value,
+      bookBy: $('bkBookBy').value,
+      payBy: $('bkPayBy').value,
+      total: $('bkTotal').value ? Number($('bkTotal').value) : 0,
+      paid: $('bkPaid').value ? Number($('bkPaid').value) : 0,
+      currency: $('bkCurrency').value.trim(),
+      temporary: $('bkTemporary').checked,
+      confirmed: $('bkConfirmed').checked,
+      note: $('bkNote').value.trim(),
+      updatedAt: Date.now()
+    };
+    if(!(await saveDoc('bookings', editingBookingId, data))) return;
+    closeOverlay('overlayBookingForm');
+    render();
+    renderDetail();
+  });
+  $('deleteBookingBtn').addEventListener('click', async ()=>{
+    if(!editingBookingId) return;
+    if(!(await deleteDoc('bookings', editingBookingId))) return;
+    closeOverlay('overlayBookingForm');
+    render();
+    renderDetail();
+  });
+
+  /* ---------------- PAYMENT FORM ---------------- */
+  function openPaymentForm(id){
+    editingPaymentId = id;
+    const p = id ? payments.find(x=>x.id===id) : null;
+    setSeg(document.querySelector('#overlayPaymentForm .seg'), (p && p.direction) || 'receive');
+    $('pyParty').value = p ? (p.party||'') : '';
+    $('pyAmount').value = p ? (p.amount||'') : '';
+    $('pyCurrency').value = p ? (p.currency||'') : '';
+    $('pyDueDate').value = p ? (p.dueDate||'') : '';
+    $('pyStatus').value = p ? (p.status||'pending') : 'pending';
+    $('pyNote').value = p ? (p.note||'') : '';
+    $('deletePaymentBtn').style.display = id ? 'block' : 'none';
+    openOverlay('overlayPaymentForm');
+  }
+  $('savePaymentBtn').addEventListener('click', async ()=>{
+    if(!currentDetailFileId) return;
+    const data = {
+      fileId: currentDetailFileId,
+      direction: getSeg(document.querySelector('#overlayPaymentForm .seg')) || 'receive',
+      party: $('pyParty').value.trim(),
+      amount: $('pyAmount').value ? Number($('pyAmount').value) : 0,
+      currency: $('pyCurrency').value.trim(),
+      dueDate: $('pyDueDate').value,
+      status: $('pyStatus').value,
+      note: $('pyNote').value.trim(),
+      updatedAt: Date.now()
+    };
+    if(!(await saveDoc('payments', editingPaymentId, data))) return;
+    closeOverlay('overlayPaymentForm');
+    render();
+    renderDetail();
+  });
+  $('deletePaymentBtn').addEventListener('click', async ()=>{
+    if(!editingPaymentId) return;
+    if(!(await deleteDoc('payments', editingPaymentId))) return;
+    closeOverlay('overlayPaymentForm');
+    render();
+  });
+
+  /* ---------------- TASKS (logged into history when completed) ---------------- */
+  function openTaskForm(id){
+    editingTaskId = id;
+    const t = id ? tasks.find(x=>x.id===id) : null;
+    $('tkTitle').value = t ? (t.title||'') : '';
+    $('tkDueDate').value = t ? (t.dueDate||'') : '';
+    $('tkNote').value = t ? (t.note||'') : '';
+    $('tkDone').checked = t ? !!t.done : false;
+    $('tkDoneRow').style.display = id ? 'flex' : 'none';
+    $('deleteTaskBtn').style.display = id ? 'block' : 'none';
+    openOverlay('overlayTaskForm');
+  }
+  $('addTaskBtn').addEventListener('click', ()=> openTaskForm(null));
+  $('saveTaskBtn').addEventListener('click', async ()=>{
+    if(!currentDetailFileId) return;
+    const title = $('tkTitle').value.trim();
+    if(!title){ showToast('Add a title'); return; }
+    const was = editingTaskId ? tasks.find(x=>x.id===editingTaskId) : null;
+    const nowDone = was ? $('tkDone').checked : false;
+    const data = {
+      fileId: currentDetailFileId,
+      title,
+      dueDate: $('tkDueDate').value,
+      note: $('tkNote').value.trim(),
+      done: nowDone,
+      updatedAt: Date.now()
+    };
+    const savedId = await saveDoc('tasks', editingTaskId, data);
+    if(!savedId) return;
+    if(was && !!was.done !== nowDone){
+      await saveDoc('history', null, { fileId: currentDetailFileId, text: 'Task ' + (nowDone?'done':'reopened') + ': ' + title, date: todayStr(), auto:true, updatedAt: Date.now() });
+    }
+    closeOverlay('overlayTaskForm');
+    render(); renderDetail();
+  });
+  $('deleteTaskBtn').addEventListener('click', async ()=>{
+    if(!editingTaskId) return;
+    if(!(await deleteDoc('tasks', editingTaskId))) return;
+    closeOverlay('overlayTaskForm');
+    render(); renderDetail();
+  });
+  async function toggleTaskDone(id, checked){
+    const t = tasks.find(x=>x.id===id);
+    if(!t) return;
+    const data = Object.assign({}, t, {done: checked, updatedAt: Date.now()});
+    delete data.id;
+    const savedId = await saveDoc('tasks', id, data);
+    if(!savedId){ render(); return; }   // revert the checkbox
+    await saveDoc('history', null, { fileId: t.fileId, text: 'Task ' + (checked?'done':'reopened') + ': ' + t.title, date: todayStr(), auto:true, updatedAt: Date.now() });
+    render(); renderDetail();
+  }
+
+  /* ---------------- HISTORY (manual entries + auto log) ---------------- */
+  function openHistoryForm(id){
+    editingHistoryId = id;
+    const h = id ? history.find(x=>x.id===id) : null;
+    $('hsDate').value = h ? (h.date||todayStr()) : todayStr();
+    $('hsText').value = h ? (h.text||'') : '';
+    $('deleteHistoryBtn').style.display = id ? 'block' : 'none';
+    openOverlay('overlayHistoryForm');
+  }
+  $('addHistoryBtn').addEventListener('click', ()=> openHistoryForm(null));
+  $('saveHistoryBtn').addEventListener('click', async ()=>{
+    if(!currentDetailFileId) return;
+    const text = $('hsText').value.trim();
+    if(!text){ showToast('Write what happened'); return; }
+    const data = {
+      fileId: currentDetailFileId,
+      text,
+      date: $('hsDate').value || todayStr(),
+      auto: false,
+      updatedAt: Date.now()
+    };
+    if(!(await saveDoc('history', editingHistoryId, data))) return;
+    closeOverlay('overlayHistoryForm');
+    render(); renderDetail();
+  });
+  $('deleteHistoryBtn').addEventListener('click', async ()=>{
+    if(!editingHistoryId) return;
+    if(!(await deleteDoc('history', editingHistoryId))) return;
+    closeOverlay('overlayHistoryForm');
+    render(); renderDetail();
+  });
+
+  /* ---------------- FILES LIST ---------------- */
+  $('fileSearch').addEventListener('input', render);
+  $('sortSel').addEventListener('change', ()=>{ sortMode = $('sortSel').value; render(); });
+  document.querySelectorAll('#countryChips .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('#countryChips .chip').forEach(x=>x.classList.remove('active'));
+      c.classList.add('active');
+      countryFilter = c.dataset.country;
+      render();
+    });
+  });
+
+  function fileCardHtml(f){
+    const flags = fileFlags(f);
+    const flagClass = flags.overdue ? 'flag-red' : (flags.groupPending ? 'flag-yellow' : '');
+    let badges = '';
+    if(flags.groupPending) badges += '<span class="pill warn">Group pending</span>';
+    if(flags.dupDates) badges += ' <span class="pill warn">⚠ duplicate dates</span>';
+    if(flags.overdue) badges += ` <span class="pill overdue">${flags.overdue} overdue</span>`;
+    else if(flags.upcoming) badges += ` <span class="pill pending">${flags.upcoming} due soon</span>`;
+    const boldline = [f.company, f.fileNo].filter(Boolean).join(' — ') || fileTitle(f);
+    const subBits = [];
+    if(f.guestName) subBits.push(f.guestName);
+    if(f.arrival || f.departure) subBits.push(fmtDate(f.arrival) + ' \u2192 ' + fmtDate(f.departure));
+    if(f.pax!=null) subBits.push(f.pax + ' pax');
+    if(f.cancelled && f.cancelledDate) subBits.push('Cancelled ' + fmtDate(f.cancelledDate));
+    const fBookings = bookings.filter(b=>b.fileId===f.id);
+    const hotelsLine = fBookings.map(b=> typeIcon(b.type)+' '+b.name).join('  ·  ');
+    const fAlerts = [];
+    fBookings.forEach(b=> bookingAlerts(b).forEach(a=> fAlerts.push({date:a.date, label:a.label+' '+b.name, overdue:a.overdue})));
+    tasks.filter(x=>x.fileId===f.id && !x.done && x.dueDate).forEach(x=> fAlerts.push({date:x.dueDate, label:'Task: '+x.title, overdue:daysUntil(x.dueDate)<0}));
+    visaDeadlineAlert(f, a=> fAlerts.push(a));
+    fAlerts.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+    const pendingLine = fAlerts.slice(0,2).map(a=> (a.overdue?'⚠ ':'⏳ ') + a.label + ' (' + fmtDate(a.date) + ')').join('  ·  ');
+    return `<div class="card file-card ${flagClass}" data-open="${f.id}">
+        <div class="top">
+          <div class="boldline">${esc(boldline)}</div>
+          <span class="pill ${f.country==='dubai'?'dubai':'egypt'}">${f.country==='dubai'?'Dubai':'Egypt'}</span>
+        </div>
+        <div class="subline">${esc(subBits.join(' · '))}</div>
+        ${hotelsLine ? `<div class="subline">${esc(hotelsLine)}</div>` : ''}
+        ${pendingLine ? `<div class="subline">${esc(pendingLine)}</div>` : ''}
+        ${badges ? `<div class="badges-row">${badges}</div>` : ''}
+      </div>`;
+  }
+  function wireFileCards(containerId){
+    $(containerId).querySelectorAll('[data-open]').forEach(el=> el.addEventListener('click', ()=> openFileDetail(el.dataset.open)));
+  }
+  function fileMatchesSearch(f, q){
+    if(!q) return true;
+    const fBookings = bookings.filter(b=>b.fileId===f.id);
+    const fTasks = tasks.filter(t=>t.fileId===f.id);
+    const fPayments = payments.filter(p=>p.fileId===f.id);
+    const bkText = fBookings.map(b=> [b.name, b.note].filter(Boolean).join(' ')).join(' ');
+    const tkText = fTasks.map(t=> [t.title, t.note].filter(Boolean).join(' ')).join(' ');
+    const hsText = history.filter(h=>h.fileId===f.id).map(h=>h.text).join(' ');
+    const pyText = fPayments.map(p=> [p.party, p.note].filter(Boolean).join(' ')).join(' ');
+    const hay = [
+      f.fileNo, f.company, f.guestName, f.guestList, f.handledBy, f.remarks,
+      f.guestContact, f.companyPhone, f.companyEmail, f.taName,
+      bkText, tkText, hsText, pyText
+    ].filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  }
+  function sortFiles(list){
+    return list.slice().sort((a,b)=>{
+      if(sortMode==='pax') return (b.pax||0)-(a.pax||0);
+      if(sortMode==='company') return (a.company||'').localeCompare(b.company||'');
+      if(sortMode==='fileNo') return (a.fileNo||'').localeCompare(b.fileNo||'', undefined, {numeric:true});
+      if(sortMode==='departure') return (a.departure||'9999').localeCompare(b.departure||'9999');
+      if(sortMode==='recent') return (b.updatedAt||0)-(a.updatedAt||0);
+      return (a.arrival||'9999').localeCompare(b.arrival||'9999');
+    });
+  }
+
+  function isArchived(f){ return !!(f.departure && f.departure < todayStr()) && !f.cancelled; }
+
+  function monthLabel(dateStr){
+    if(!dateStr) return 'No date';
+    const d = new Date(dateStr+'T00:00:00');
+    if(isNaN(d)) return 'No date';
+    return d.toLocaleDateString('en-GB', {month:'long', year:'numeric'});
+  }
+  function yearLabel(dateStr){
+    if(!dateStr) return 'No date';
+    const d = new Date(dateStr+'T00:00:00');
+    if(isNaN(d)) return 'No date';
+    return String(d.getFullYear());
+  }
+  function groupKeyFor(f, mode){
+    if(mode==='company') return f.company || 'No company';
+    if(mode==='month') return monthLabel(f.arrival);
+    if(mode==='year') return yearLabel(f.arrival);
+    return null;
+  }
+  function renderGroupedCards(containerId, list, mode){
+    const container = $(containerId);
+    if(!list.length){ container.innerHTML = '<div class="empty">No matching files</div>'; return; }
+    if(!mode || mode==='none'){
+      container.innerHTML = list.map(fileCardHtml).join('');
+      wireFileCards(containerId);
+      return;
+    }
+    const groups = {}; const order = [];
+    list.forEach(f=>{
+      const key = groupKeyFor(f, mode);
+      if(!(key in groups)){ groups[key]=[]; order.push(key); }
+      groups[key].push(f);
+    });
+    if(mode==='company'){
+      order.sort((a,b)=> a.localeCompare(b));
+    }else{
+      order.sort((a,b)=> (groups[b][0].arrival||'').localeCompare(groups[a][0].arrival||''));
+    }
+    container.innerHTML = order.map(key=>
+      `<div class="section-title" style="margin-top:14px;">${esc(key)} <span class="muted">(${groups[key].length})</span></div>` +
+      groups[key].map(fileCardHtml).join('')
+    ).join('');
+    wireFileCards(containerId);
+  }
+
+  let groupMode = 'none';
+  function renderFiles(){
+    const q = $('fileSearch').value.trim().toLowerCase();
+    let list = files.filter(f=>{
+      if(f.cancelled || isArchived(f)) return false;
+      if(countryFilter!=='all' && f.country!==countryFilter) return false;
+      return fileMatchesSearch(f, q);
+    });
+    list = sortFiles(list);
+    renderGroupedCards('filesList', list, groupMode);
+  }
+  document.querySelectorAll('#groupChips .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('#groupChips .chip').forEach(x=>x.classList.remove('active'));
+      c.classList.add('active');
+      groupMode = c.dataset.group;
+      renderFiles();
+    });
+  });
+
+  let archiveCountryFilter = 'all';
+  let archiveSortMode = 'departure';
+  let archiveGroupMode = 'none';
+  function renderArchive(){
+    const q = $('archiveSearch').value.trim().toLowerCase();
+    let list = files.filter(f=>{
+      if(f.cancelled || !isArchived(f)) return false;
+      if(archiveCountryFilter!=='all' && f.country!==archiveCountryFilter) return false;
+      return fileMatchesSearch(f, q);
+    });
+    list = list.slice().sort((a,b)=>{
+      if(archiveSortMode==='arrival') return (b.arrival||'').localeCompare(a.arrival||'');
+      if(archiveSortMode==='company') return (a.company||'').localeCompare(b.company||'');
+      if(archiveSortMode==='fileNo') return (a.fileNo||'').localeCompare(b.fileNo||'', undefined, {numeric:true});
+      return (b.departure||'').localeCompare(a.departure||'');
+    });
+    renderGroupedCards('archiveList', list, archiveGroupMode);
+  }
+  $('archiveSearch').addEventListener('input', renderArchive);
+  $('archiveSortSel').addEventListener('change', ()=>{ archiveSortMode = $('archiveSortSel').value; renderArchive(); });
+  document.querySelectorAll('#archiveCountryChips .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('#archiveCountryChips .chip').forEach(x=>x.classList.remove('active'));
+      c.classList.add('active');
+      archiveCountryFilter = c.dataset.country;
+      renderArchive();
+    });
+  });
+  document.querySelectorAll('#archiveGroupChips .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('#archiveGroupChips .chip').forEach(x=>x.classList.remove('active'));
+      c.classList.add('active');
+      archiveGroupMode = c.dataset.group;
+      renderArchive();
+    });
+  });
+
+  let cancelledCountryFilter = 'all';
+  let cancelledSortMode = 'cancelledDate';
+  function renderCancelled(){
+    const q = $('cancelledSearch').value.trim().toLowerCase();
+    let list = files.filter(f=>{
+      if(!f.cancelled) return false;
+      if(cancelledCountryFilter!=='all' && f.country!==cancelledCountryFilter) return false;
+      return fileMatchesSearch(f, q);
+    });
+    list = list.slice().sort((a,b)=>{
+      if(cancelledSortMode==='arrival') return (b.arrival||'').localeCompare(a.arrival||'');
+      if(cancelledSortMode==='company') return (a.company||'').localeCompare(b.company||'');
+      if(cancelledSortMode==='fileNo') return (a.fileNo||'').localeCompare(b.fileNo||'', undefined, {numeric:true});
+      return (b.cancelledDate||'').localeCompare(a.cancelledDate||'');
+    });
+    if(!list.length){ $('cancelledList').innerHTML = '<div class="empty">No cancelled files</div>'; return; }
+    $('cancelledList').innerHTML = list.map(fileCardHtml).join('');
+    wireFileCards('cancelledList');
+  }
+  $('cancelledSearch').addEventListener('input', renderCancelled);
+  $('cancelledSortSel').addEventListener('change', ()=>{ cancelledSortMode = $('cancelledSortSel').value; renderCancelled(); });
+  document.querySelectorAll('#cancelledCountryChips .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('#cancelledCountryChips .chip').forEach(x=>x.classList.remove('active'));
+      c.classList.add('active');
+      cancelledCountryFilter = c.dataset.country;
+      renderCancelled();
+    });
+  });
+
+  let productionGroupMode = 'month';
+  let productionCountryFilter = 'all';
+  function renderProduction(){
+    const list = files.filter(f=>{
+      if(f.cancelled) return false;
+      if(productionCountryFilter!=='all' && f.country!==productionCountryFilter) return false;
+      return true;
+    });
+
+    const grandTotals = {};
+    let totalPax = 0;
+    list.forEach(f=>{
+      totalPax += f.pax || 0;
+      if(f.invoiceTotal!=null){
+        const cur = (f.invoiceCurrency||'—').trim().toUpperCase() || '—';
+        grandTotals[cur] = (grandTotals[cur]||0) + Number(f.invoiceTotal);
+      }
+    });
+    const grandLine = Object.keys(grandTotals).length
+      ? Object.entries(grandTotals).map(([c,v])=> v.toLocaleString()+' '+c).join('  ·  ')
+      : 'No invoice totals recorded yet';
+
+    $('productionHero').innerHTML = `
+      <div class="lbl">Total production${productionCountryFilter!=='all' ? ' — '+(productionCountryFilter==='dubai'?'Dubai':'Egypt') : ''}</div>
+      <div class="big">${esc(grandLine)}</div>
+      <div class="sub">${list.length} file${list.length===1?'':'s'} · ${totalPax} guest${totalPax===1?'':'s'}</div>
+    `;
+
+    const groups = {}; const order = [];
+    list.forEach(f=>{
+      const key = groupKeyFor(f, productionGroupMode);
+      if(!(key in groups)){ groups[key] = {files:[], totals:{}, pax:0}; order.push(key); }
+      groups[key].files.push(f);
+      groups[key].pax += f.pax || 0;
+      if(f.invoiceTotal!=null){
+        const cur = (f.invoiceCurrency||'—').trim().toUpperCase() || '—';
+        groups[key].totals[cur] = (groups[key].totals[cur]||0) + Number(f.invoiceTotal);
+      }
+    });
+
+    if(productionGroupMode==='company'){
+      order.sort((a,b)=> a.localeCompare(b));
+    }else{
+      order.sort((a,b)=> (groups[b].files[0].arrival||'').localeCompare(groups[a].files[0].arrival||''));
+    }
+
+    function groupSortableTotal(g){ return Object.values(g.totals).reduce((s,v)=>s+v, 0); }
+    const maxTotal = Math.max(1, ...order.map(k=> groupSortableTotal(groups[k])));
+
+    if(!order.length){ $('productionReport').innerHTML = '<div class="empty">No files yet</div>'; return; }
+
+    $('productionReport').innerHTML = order.map(key=>{
+      const g = groups[key];
+      const amountsHtml = Object.keys(g.totals).length
+        ? Object.entries(g.totals).map(([c,v])=> `<span class="amount-chip">${v.toLocaleString()} ${esc(c)}</span>`).join('')
+        : '<span class="muted">No invoice totals</span>';
+      const pct = Math.round((groupSortableTotal(g) / maxTotal) * 100);
+      return `<div class="prod-row">
+        <div class="top">
+          <div class="name">${esc(key)}</div>
+          <div class="count">${g.files.length} file${g.files.length===1?'':'s'} · ${g.pax} pax</div>
+        </div>
+        <div class="amounts">${amountsHtml}</div>
+        <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+  }
+  $('productionGroupSel').addEventListener('change', ()=>{ productionGroupMode = $('productionGroupSel').value; renderProduction(); });
+  document.querySelectorAll('#productionCountryChips .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('#productionCountryChips .chip').forEach(x=>x.classList.remove('active'));
+      c.classList.add('active');
+      productionCountryFilter = c.dataset.country;
+      renderProduction();
+    });
+  });
+
+  /* ---------------- CALENDAR TAB ---------------- */
+  const now = new Date();
+  let calendarYear = now.getFullYear();
+  let calendarMonth = now.getMonth();
+  let calendarSelectedDate = todayStr();
+
+  function calendarEventsForMonth(year, month){
+    const activeIds = activeFileIds();
+    const events = {};
+    function add(dateStr, icon, label, fileId, overdue){
+      if(!dateStr) return;
+      const d = new Date(dateStr+'T00:00:00');
+      if(isNaN(d) || d.getFullYear()!==year || d.getMonth()!==month) return;
+      (events[dateStr] = events[dateStr]||[]).push({icon, label, fileId, overdue: !!overdue});
+    }
+    files.filter(f=>!f.cancelled).forEach(f=>{
+      if(f.arrival) add(f.arrival, 'arrival', 'Arrival: '+(f.company||f.fileNo||fileTitle(f)), f.id);
+      if(f.departure) add(f.departure, 'departure', 'Departure: '+(f.company||f.fileNo||fileTitle(f)), f.id);
+    });
+    bookings.filter(b=>activeIds.has(b.fileId)).forEach(b=>{
+      bookingAlerts(b).forEach(a=> add(a.date, 'alert', a.label+': '+(b.name||typeLabel(b.type)), b.fileId, a.overdue));
+    });
+    tasks.filter(t=>activeIds.has(t.fileId) && !t.done && t.dueDate).forEach(t=>{
+      add(t.dueDate, 'alert', 'Task: '+t.title, t.fileId, daysUntil(t.dueDate)<0);
+    });
+    payments.filter(p=>activeIds.has(p.fileId) && p.status!=='paid' && p.dueDate).forEach(p=>{
+      add(p.dueDate, 'alert', (p.direction==='receive'?'Receive from ':'Pay to ')+(p.party||''), p.fileId, daysUntil(p.dueDate)<0);
+    });
+    files.filter(f=>!f.cancelled).forEach(f=> visaDeadlineAlert(f, a=> add(a.date, 'alert', a.label, a.fileId, a.overdue)));
+    return events;
+  }
+
+  function renderCalendar(){
+    const events = calendarEventsForMonth(calendarYear, calendarMonth);
+    $('calTitle').textContent = new Date(calendarYear, calendarMonth, 1).toLocaleDateString('en-GB', {month:'long', year:'numeric'});
+
+    const firstDay = new Date(calendarYear, calendarMonth, 1);
+    const startPad = firstDay.getDay();
+    const daysInMonth = new Date(calendarYear, calendarMonth+1, 0).getDate();
+    const t = todayStr();
+
+    let cellsHtml = '';
+    for(let i=0;i<startPad;i++) cellsHtml += '<div class="cal-day pad"></div>';
+    for(let day=1; day<=daysInMonth; day++){
+      const dateStr = calendarYear+'-'+String(calendarMonth+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+      const dayEvents = events[dateStr] || [];
+      const dots = dayEvents.slice(0,4).map(e=>{
+        let color = 'var(--gold)';
+        if(e.icon==='arrival') color = 'var(--teal)';
+        else if(e.icon==='departure') color = 'var(--sand)';
+        else if(e.icon==='alert') color = e.overdue ? 'var(--red)' : 'var(--gold)';
+        return `<i style="background:${color}"></i>`;
+      }).join('');
+      const more = dayEvents.length>4 ? `<span class="more">+${dayEvents.length-4}</span>` : '';
+      const isToday = dateStr===t ? 'today' : '';
+      const isSel = dateStr===calendarSelectedDate ? 'selected' : '';
+      cellsHtml += `<div class="cal-day ${isToday} ${isSel}" data-date="${dateStr}">
+        <div class="daynum">${day}</div>
+        <div class="dots">${dots}${more}</div>
+      </div>`;
+    }
+    $('calGrid').innerHTML = cellsHtml;
+    $('calGrid').querySelectorAll('.cal-day[data-date]').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        calendarSelectedDate = el.dataset.date;
+        renderCalendar();
+      });
+    });
+
+    const selDate = new Date(calendarSelectedDate+'T00:00:00');
+    const inThisMonth = selDate.getFullYear()===calendarYear && selDate.getMonth()===calendarMonth;
+    const dayEvents = inThisMonth ? (events[calendarSelectedDate] || []) : [];
+    $('calDayTitle').textContent = calendarSelectedDate===t ? 'Today — '+fmtDate(calendarSelectedDate) : fmtDate(calendarSelectedDate);
+    $('calDayList').innerHTML = dayEvents.length ? dayEvents.map(e=>{
+      let color = 'var(--gold)';
+      if(e.icon==='arrival') color = 'var(--teal)';
+      else if(e.icon==='departure') color = 'var(--sand)';
+      else if(e.icon==='alert') color = e.overdue ? 'var(--red)' : 'var(--gold)';
+      return `<div class="item-row" data-goto-cal="${e.fileId}" style="cursor:pointer;">
+        <div class="dot" style="background:${color}"></div>
+        <div class="body"><div class="ttl">${esc(e.label)}</div></div>
+      </div>`;
+    }).join('') : '<div class="empty">Nothing scheduled</div>';
+    $('calDayList').querySelectorAll('[data-goto-cal]').forEach(el=>{
+      el.addEventListener('click', ()=> openFileDetail(el.dataset.gotoCal));
+    });
+  }
+  $('calPrevBtn').addEventListener('click', ()=>{
+    calendarMonth--;
+    if(calendarMonth<0){ calendarMonth=11; calendarYear--; }
+    renderCalendar();
+  });
+  $('calNextBtn').addEventListener('click', ()=>{
+    calendarMonth++;
+    if(calendarMonth>11){ calendarMonth=0; calendarYear++; }
+    renderCalendar();
+  });
+
+  /* ---------------- FOLLOW-UPS TAB ---------------- */
+  function activeFileIds(){ return new Set(files.filter(f=>!f.cancelled).map(f=>f.id)); }
+
+  function renderFollowups(){
+    const activeIds = activeFileIds();
+    const rows = [];
+    bookings.filter(b=>activeIds.has(b.fileId)).forEach(b=>{
+      bookingAlerts(b).forEach(a=>{
+        rows.push({date:a.date, title:(a.label + ': ' + (b.name||typeLabel(b.type))), fileId:b.fileId, overdue:a.overdue});
+      });
+    });
+    tasks.filter(x=>activeIds.has(x.fileId) && !x.done && x.dueDate).forEach(x=>{
+      rows.push({date:x.dueDate, title:'Task: '+x.title, fileId:x.fileId, overdue:daysUntil(x.dueDate)<0});
+    });
+    files.filter(f=>!f.cancelled).forEach(f=> visaDeadlineAlert(f, a=> rows.push({date:a.date, title:a.label, fileId:a.fileId, overdue:a.overdue})));
+    rows.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+    $('fuOpen').innerHTML = rows.length ? rows.map(r=>{
+      const f = files.find(x=>x.id===r.fileId);
+      return `<div class="item-row" data-goto="${r.fileId}" style="cursor:pointer;">
+        <div class="dot" style="background:${r.overdue?'var(--red)':'var(--gold)'}"></div>
+        <div class="body">
+          <div class="ttl">${esc(r.title)}</div>
+          <div class="meta">${f?esc(f.company||f.fileNo||''):''}${r.overdue?' · overdue':''}</div>
+        </div>
+        <div class="amt" style="color:${r.overdue?'var(--red)':'var(--ink-soft)'}">${fmtDate(r.date)}</div>
+      </div>`;
+    }).join('') : '<div class="empty">Nothing pending 🎉</div>';
+    document.querySelectorAll('#fuOpen [data-goto]').forEach(el=> el.addEventListener('click', ()=> openFileDetail(el.dataset.goto)));
+
+    const badge = $('taskBadge');
+    if(rows.length){ badge.style.display='inline-block'; badge.textContent = rows.length; }
+    else{ badge.style.display='none'; }
+  }
+
+  /* ---------------- TODAY ---------------- */
+  function renderToday(){
+    const t = todayStr();
+    const activeIds = activeFileIds();
+    const arrivals = files.filter(f=>!f.cancelled && f.arrival===t);
+    const departures = files.filter(f=>!f.cancelled && f.departure===t);
+    const dueToday = [];
+    bookings.filter(b=>activeIds.has(b.fileId)).forEach(b=> bookingAlerts(b).forEach(a=>{ if(a.date===t) dueToday.push({title:a.label+': '+(b.name||typeLabel(b.type)), fileId:b.fileId}); }));
+    payments.filter(p=>activeIds.has(p.fileId) && p.status!=='paid' && p.dueDate===t).forEach(p=> dueToday.push({title:(p.direction==='receive'?'Receive from ':'Pay to ')+(p.party||''), fileId:p.fileId}));
+    tasks.filter(x=>activeIds.has(x.fileId) && !x.done && x.dueDate===t).forEach(x=> dueToday.push({title:'Task: '+x.title, fileId:x.fileId}));
+    files.filter(f=>!f.cancelled).forEach(f=> visaDeadlineAlert(f, a=>{ if(a.date===t) dueToday.push({title:a.label, fileId:a.fileId}); }));
+
+    const rows = [];
+    arrivals.forEach(f=> rows.push({icon:'🛬', text:'Arriving: '+(f.company||f.fileNo||fileTitle(f)), fileId:f.id}));
+    departures.forEach(f=> rows.push({icon:'🛫', text:'Departing: '+(f.company||f.fileNo||fileTitle(f)), fileId:f.id}));
+    dueToday.forEach(d=> rows.push({icon:'⏰', text:d.title, fileId:d.fileId}));
+
+    $('dashToday').innerHTML = rows.length ? rows.map(r=>`
+      <div class="item-row" data-goto-file="${r.fileId}" style="cursor:pointer;">
+        <div class="body"><div class="ttl">${r.icon} ${esc(r.text)}</div></div>
+      </div>`).join('') : '<div class="empty">Nothing to flag today</div>';
+    $('dashToday').querySelectorAll('[data-goto-file]').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        const fid = el.dataset.gotoFile;
+        if(fid && fid!=='undefined' && fid!=='null') openFileDetail(fid);
+      });
+    });
+  }
+
+  function currencyBalances(){
+    const activeIds = activeFileIds();
+    const receive = {}, pay = {};
+    payments.filter(p=>activeIds.has(p.fileId)).forEach(p=>{
+      if(p.status==='paid') return;
+      const cur = (p.currency||'—').trim().toUpperCase() || '—';
+      const bucket = p.direction==='receive' ? receive : pay;
+      bucket[cur] = (bucket[cur]||0) + (Number(p.amount)||0);
+    });
+    bookings.filter(b=>activeIds.has(b.fileId)).forEach(b=>{
+      const bal = (Number(b.total)||0) - (Number(b.paid)||0);
+      if(bal>0){
+        const cur = (b.currency||'—').trim().toUpperCase() || '—';
+        pay[cur] = (pay[cur]||0) + bal;
+      }
+    });
+    return {receive, pay};
+  }
+  function renderCurrency(){
+    const {receive, pay} = currencyBalances();
+    const rLine = Object.keys(receive).length ? Object.entries(receive).map(([c,v])=> v.toLocaleString()+' '+c).join('  ·  ') : '';
+    const pLine = Object.keys(pay).length ? Object.entries(pay).map(([c,v])=> v.toLocaleString()+' '+c).join('  ·  ') : '';
+    const rows = [];
+    if(rLine) rows.push(`<div class="item-row"><div class="dot" style="background:var(--teal)"></div><div class="body"><div class="ttl">To receive</div><div class="meta">${esc(rLine)}</div></div></div>`);
+    if(pLine) rows.push(`<div class="item-row"><div class="dot" style="background:var(--sand)"></div><div class="body"><div class="ttl">To pay</div><div class="meta">${esc(pLine)}</div></div></div>`);
+    $('dashCurrency').innerHTML = rows.length ? rows.join('') : '<div class="empty">No amounts recorded yet</div>';
+  }
+
+  /* ---------------- DASHBOARD ---------------- */
+  function renderDashboard(){
+    renderToday();
+    renderCurrency();
+    const activeIds = activeFileIds();
+    const alerts = [];
+    bookings.filter(b=>activeIds.has(b.fileId)).forEach(b=>{
+      bookingAlerts(b).forEach(a=> alerts.push({date:a.date, title:(a.label+': '+(b.name||typeLabel(b.type))), fileId:b.fileId, overdue:a.overdue, upcoming:a.upcoming}));
+    });
+    tasks.filter(x=>activeIds.has(x.fileId) && !x.done && x.dueDate).forEach(x=>{
+      const d = daysUntil(x.dueDate);
+      if(d<0 || d<=7) alerts.push({date:x.dueDate, title:'Task: '+x.title, fileId:x.fileId, overdue:d<0, upcoming:d>=0 && d<=7});
+    });
+    files.filter(f=>!f.cancelled).forEach(f=> visaDeadlineAlert(f, a=> alerts.push({date:a.date, title:a.label, fileId:a.fileId, overdue:a.overdue, upcoming:a.upcoming})));
+    const overdue = alerts.filter(a=>a.overdue);
+    const upcoming = alerts.filter(a=>a.upcoming);
+    const pendingReceive = payments.filter(p=>activeIds.has(p.fileId) && p.direction==='receive' && p.status!=='paid');
+    const owedBookings = bookings.filter(b=>activeIds.has(b.fileId) && (Number(b.total)||0) - (Number(b.paid)||0) > 0);
+
+    $('kOverdue').textContent = overdue.length;
+    $('kUpcoming').textContent = upcoming.length;
+    $('kReceive').textContent = pendingReceive.length;
+    $('kPay').textContent = owedBookings.length;
+
+    const pendingGroups = files.filter(f=>f.bookingType==='group' && f.groupStatus==='pending');
+    $('pendingGroupCount').textContent = pendingGroups.length ? '('+pendingGroups.length+')' : '';
+    $('dashGroups').innerHTML = pendingGroups.length ? pendingGroups.map(f=>`
+      <div class="item-row" data-goto-file="${f.id}" style="cursor:pointer;">
+        <div class="dot" style="background:var(--yellow)"></div>
+        <div class="body">
+          <div class="ttl">${esc(f.company||f.fileNo||fileTitle(f))}</div>
+          <div class="meta">${esc(f.fileNo||'')}${f.pax!=null?' · '+f.pax+' pax':''}</div>
+        </div>
+      </div>`).join('') : '<div class="empty">No pending group files</div>';
+
+    const nearAlerts = alerts.slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6);
+    $('dashAlerts').innerHTML = nearAlerts.length ? nearAlerts.map(a=>{
+      const f = files.find(x=>x.id===a.fileId);
+      return `<div class="item-row" data-goto-file="${a.fileId}" style="cursor:pointer;">
+        <div class="dot" style="background:${a.overdue?'var(--red)':'var(--gold)'}"></div>
+        <div class="body">
+          <div class="ttl">${esc(a.title)}</div>
+          <div class="meta">${f?esc(f.company||f.fileNo||''):''}</div>
+        </div>
+        <div class="amt" style="color:${a.overdue?'var(--red)':'var(--ink-soft)'}">${fmtDate(a.date)}</div>
+      </div>`;
+    }).join('') : '<div class="empty">Nothing scheduled yet</div>';
+
+    const nearPy = payments.filter(p=>p.status!=='paid' && p.dueDate).slice().sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).slice(0,6);
+    $('dashPayments').innerHTML = nearPy.length ? nearPy.map(p=>{
+      const f = files.find(x=>x.id===p.fileId);
+      const overdueFlag = daysUntil(p.dueDate)<0;
+      return `<div class="item-row" data-goto-file="${p.fileId}" style="cursor:pointer;">
+        <div class="dot" style="background:${p.direction==='receive'?'var(--teal)':'var(--sand)'}"></div>
+        <div class="body">
+          <div class="ttl">${p.direction==='receive'?'Receive from':'Pay to'} ${esc(p.party||'')}</div>
+          <div class="meta">${f?esc(f.company||f.fileNo||''):''} ${overdueFlag?'· overdue':''}</div>
+        </div>
+        <div class="amt">${p.amount||0} ${esc(p.currency||'')}</div>
+      </div>`;
+    }).join('') : '<div class="empty">No payments recorded yet</div>';
+
+    document.querySelectorAll('#view-dashboard [data-goto-file]').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        const fid = el.dataset.gotoFile;
+        if(fid && fid!=='undefined' && fid!=='null') openFileDetail(fid);
+      });
+    });
+    document.querySelectorAll('.kpi').forEach(k=>{
+      k.onclick = ()=>{
+        document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+        document.querySelector('nav.tabs button[data-view="files"]').classList.add('active');
+        document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+        $('view-files').classList.add('active');
+      };
+    });
+  }
+
+  function render(){
+    renderDashboard();
+    renderFiles();
+    renderArchive();
+    renderCancelled();
+    renderProduction();
+    renderCalendar();
+    renderFollowups();
+    if(currentDetailFileId && $('overlayFileDetail').classList.contains('open')) renderDetail();
+  }
+
+  render();
+  boot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# One command to run the whole thing with automatic HTTPS:
+#   docker compose up -d --build
+# Needs a .env next to this file (copy .env.example) with JWT_SECRET and DOMAIN set.
+services:
+  app:
+    build: .
+    env_file: .env
+    volumes:
+      - tour_data:/data          # the SQLite database lives here
+    restart: unless-stopped
+    expose:
+      - "8000"                   # only reachable through Caddy, not published directly
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data         # keeps the HTTPS certificates between restarts
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  tour_data:
+  caddy_data:
+  caddy_config:

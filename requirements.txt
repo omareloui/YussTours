@@ -1,0 +1,9 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.0
+email-validator>=2.0
+pyjwt>=2.8
+
+# Only needed if DB_CONNECTION_STRING points at MongoDB (mongodb:// or
+# mongodb+srv://). Safe to leave installed either way.
+pymongo>=4.6
