@@ -253,7 +253,7 @@
     animation:slideup .18s ease-out;
   }
   @keyframes slideup{ from{ transform:translateY(16px); opacity:.6; } to{ transform:translateY(0); opacity:1; } }
-  .sheet-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; position:sticky; top:0; background:var(--paper); padding-top:2px;}
+  .sheet-head{ display:flex; justify-content:space-between; align-items:center; position:sticky; top:-16px; z-index:10; background:var(--paper); margin:-16px -18px 12px; padding:18px 18px 8px; border-radius:20px 20px 0 0;}
   .sheet-head h2{ font-size:16.5px; margin:0; font-weight:800; }
   .close-btn{ background:none; border:none; font-size:22px; color:var(--ink-soft); cursor:pointer; line-height:1; padding:0; width:34px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:10px; }
   .close-btn:hover{ background:var(--sky100); }
