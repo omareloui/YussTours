@@ -1,6 +1,18 @@
+# Python
 __pycache__/
 *.pyc
+.venv/
+venv/
+
+# Secrets and data — never commit these
 .env
 data/
 *.db
-.venv/
+
+# Node (frontend tests)
+node_modules/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

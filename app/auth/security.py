@@ -54,14 +54,31 @@ def verify_password(password: str, stored_hash: str) -> bool:
 
 def create_access_token(user_id: str) -> str:
     now = datetime.now(timezone.utc)
-    payload = {"sub": user_id, "iat": now, "exp": now + timedelta(days=JWT_EXPIRE_DAYS)}
+    # iatms: issue time to the millisecond, so a password change can tell exactly which logins came before it
+    payload = {"sub": user_id, "iat": now, "iatms": int(now.timestamp() * 1000), "exp": now + timedelta(days=JWT_EXPIRE_DAYS)}
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def decode_token_claims(token: str) -> Optional[dict]:
+    """Return the verified claims (sub, iat, exp) of a login token, or None if invalid/expired."""
+    try:
+        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+    except jwt.PyJWTError:
+        return None
 
 
 def decode_access_token(token: str) -> Optional[str]:
     """Return the user id encoded in a valid token, or None if invalid/expired."""
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        return payload.get("sub")
-    except jwt.PyJWTError:
-        return None
+    claims = decode_token_claims(token)
+    return claims.get("sub") if claims else None
+
+
+def new_reset_token() -> str:
+    """A single-use password-reset secret: 256 bits, URL-safe. Only its hash is ever stored."""
+    return secrets.token_urlsafe(32)
+
+
+def hash_reset_token(token: str) -> str:
+    # Fast unsalted SHA-256 is right here (unlike for passwords): the input is 256 bits of
+    # randomness, so there is nothing to brute-force, and it lets us look the record up by hash.
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

@@ -1,0 +1,2 @@
+-r requirements.txt
+httpx>=0.27        # FastAPI's TestClient needs it (used by test_backend.py and test_auth.py)

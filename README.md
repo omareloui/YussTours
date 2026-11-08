@@ -1,226 +1,166 @@
-# Tour CRM — the application
+# My Files — tour-operator file tracker
 
-The complete app: a web front end (`frontend/index.html`) and a Python/FastAPI
-backend that serves it, with email/password accounts and each user's data kept
-private. One command runs all of it:
+A web app for a tour operator (Egypt & Dubai) to keep track of files: bookings, payments from companies,
+deadlines, tasks, arrivals and departures. Dense one-line rows like a spreadsheet, an Overview of what to do
+today, and a Python server that gives **every person their own account and their own private data**.
+
+- **Sign in** with email and password; **reset the password by email**.
+- **Everyone has the same access, and sees only their own data.** Every record is stamped with its owner on the
+  server; reading, changing or deleting someone else's record returns "not found".
+- SQLite out of the box, **MongoDB** by changing one setting.
+- Files, hotels/cruises with check-in/out and deadlines, payments as dated % instalments, tasks and history,
+  combined destinations, linked Egypt + Dubai files, add-many-files table (type or paste from Excel),
+  Excel backup and master-file import, calendar, production report.
+
+## Quick start (on your computer)
 
 ```bash
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env        # then set JWT_SECRET (see Auth below)
+cp .env.example .env                                   # then put a real JWT_SECRET in it (see below)
 uvicorn app.main:app --reload --env-file .env
 ```
 
-Open http://127.0.0.1:8000, create an account, and you're in. API docs are at `/docs`.
+Open <http://127.0.0.1:8000>, choose **Create an account**, and you are in.
+API documentation is at `/docs`.
 
-Under the hood the backend's database layer is abstracted behind one interface, with the
-database layer abstracted behind one interface so it can run on **SQLite**
-(zero setup, a single file) or **MongoDB** — picked automatically from a
-connection string, with no other code changes.
+Generate a secret: `python -c "import secrets; print(secrets.token_hex(32))"`.
 
-## Structure
+> Without a mail server set up, "Forgot password?" prints the reset link in the terminal where the server runs
+> instead of emailing it. That is fine for local use.
 
-```
-app/
-  db/
-    base.py            Database — abstract interface every backend implements
-    sqlite_backend.py   SQLiteDatabase — stdlib sqlite3, one table per collection
-    mongo_backend.py    MongoDatabase — pymongo, one Mongo collection per collection
-    factory.py          create_database(connection_string) -> Database
-  auth/
-    security.py          password hashing (PBKDF2) + JWT issue/verify
-    schemas.py            SignupRequest, LoginRequest, UserPublic, TokenResponse
-    dependencies.py        get_current_user — the FastAPI dependency every data route uses
-    router.py               /api/auth/signup, /login, /me
-  database.py             the shared `db` instance, built once from DB_CONNECTION_STRING
-  models.py              pydantic schemas: FileRecord, BookingRecord, PaymentRecord, TaskRecord, HistoryRecord
-  main.py                 FastAPI app: auth-gated, per-user CRUD routes for each of the five entities
-frontend/
-  index.html              the web app — sign-in screen + the full CRM; talks to /api/* with a bearer token
-test_backend.py           tests (run with: python test_backend.py)
-requirements.txt
-.env.example
-```
+## Accounts, passwords and privacy
 
-The five entities match the CRM you've been using: **files**, **bookings**
-(hotels/cruises/services), **payments**, **tasks**, and **history**.
+| | |
+|---|---|
+| Passwords | Stored as salted PBKDF2-SHA256 (200,000 rounds). Never returned by the API. |
+| Staying signed in | A signed token (`JWT_EXPIRE_DAYS`, default 30) kept in the browser's local storage. |
+| Own data only | Every table except `users` has a `userId`, set by the server from the token — never trusted from the request. |
+| Wrong password / unknown email | Same message, so nobody can find out who has an account. |
+| Too many tries | Sign-in: 8 per account and 40 per address per 15 minutes. Sign-up: 10 an hour per address. Reset requests: 3 an hour per email. |
+| Closing sign-ups | `ALLOW_SIGNUP=false` — existing accounts keep working. |
 
-## How the swap works
+### Password reset
 
-`app/db/factory.py` is the only place that knows both backends exist:
+1. **Forgot password?** on the sign-in screen asks for the email. The answer is always the same
+   ("if an account exists, a link has been sent"), whether or not the account exists.
+2. The email holds a link like `https://crm.example.com/#reset=…`. It works **once**, expires after
+   `RESET_TOKEN_MINUTES` (60), and only the newest link works. Only a hash of the token is stored.
+3. The link opens a **Choose a new password** screen. After changing it, **every earlier login is signed out**.
+4. The address in the link comes from **`APP_BASE_URL`**, never from the request, so a forged `Host` header can't
+   point a victim's email at someone else's site. When deployed (`APP_ENV=production`) the server makes no
+   reset links until `APP_BASE_URL` is set.
 
-```python
-create_database("data/tour_crm.db")            # -> SQLiteDatabase
-create_database("mongodb://localhost:27017")    # -> MongoDatabase
-create_database("mongodb+srv://user:pw@host/")  # -> MongoDatabase
-```
+To send real emails set `SMTP_HOST` (plus `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`). Any SMTP
+service works. Typical values:
 
-Everything else — `main.py`, and any future code — only ever calls methods
-on the generic `Database` interface (`insert`, `get`, `find`, `update`,
-`replace`, `delete`, `delete_many`), so it works the same regardless of
-which backend is live. `app/main.py` reads the connection string from the
-`DB_CONNECTION_STRING` environment variable once, at startup.
+| Service | `SMTP_HOST` | `SMTP_PORT` | `SMTP_USER` / `SMTP_PASSWORD` |
+|---|---|---|---|
+| Gmail (needs 2-step verification) | `smtp.gmail.com` | `587` | your address / an **app password** |
+| SendGrid | `smtp.sendgrid.net` | `587` | `apikey` / the API key |
 
-Both backends store documents as flexible dicts — SQLite keeps one table
-per collection with an `id` primary key and a JSON blob column, so adding
-a new field to, say, `FileRecord` never needs a migration, same as Mongo.
+With no `SMTP_HOST` the link goes to the server log (`docker compose logs app | grep reset`), so the person
+running the server can hand it to someone. Anyone who can read the log can use those links.
 
-## Running it
+## Configuration
 
-```bash
-pip install -r requirements.txt
-cp .env.example .env      # edit DB_CONNECTION_STRING if you want Mongo
-uvicorn app.main:app --reload
-```
+Everything is an environment variable (see `.env.example`).
 
-Then open http://127.0.0.1:8000/docs for interactive API docs (generated
-automatically from the pydantic models).
-
-To switch to MongoDB, either edit `.env` or just set the variable:
-
-```bash
-export DB_CONNECTION_STRING="mongodb://localhost:27017"
-uvicorn app.main:app --reload --env-file .env
-```
-
-No code changes, no restart logic to write — the factory just returns a
-different class.
-
-## Auth
-
-Email/password, flat access level — everyone's account works the same
-way, there's no admin/role distinction. Every table except `users` itself
-carries a `userId` column, set from the signed-in token and never trusted
-from the request body, so one account can never see, edit, or delete
-another's data. `users` is the one exception: it's the identity anchor
-everything else points at, not user-owned data.
-
-```
-POST /api/auth/signup   { "email": "...", "password": "..." }  -> { access_token, user }
-POST /api/auth/login    { "email": "...", "password": "..." }  -> { access_token, user }
-GET  /api/auth/me       (Authorization: Bearer <token>)         -> { id, email, createdAt }
-```
-
-Every other route requires `Authorization: Bearer <token>`. Passwords are
-hashed with PBKDF2-HMAC-SHA256 (random salt, 200k iterations, stdlib
-only — no bcrypt compilation to worry about); tokens are JWTs signed with
-`JWT_SECRET`, valid for `JWT_EXPIRE_DAYS` (defaults to 30). **Set a real
-random `JWT_SECRET` before deploying anywhere** — generate one with:
-
-```bash
-python -c "import secrets; print(secrets.token_hex(32))"
-```
-
-## API shape
-
-Every entity gets the same five endpoints, each scoped to the signed-in
-user. For `files`:
-
-| Method | Path                      | Does |
+| Variable | Default | Meaning |
 |---|---|---|
-| GET    | `/api/files`              | list all files |
-| POST   | `/api/files`              | create a file |
-| GET    | `/api/files/{id}`         | fetch one file |
-| PUT    | `/api/files/{id}`         | replace a file's fields entirely |
-| PATCH  | `/api/files/{id}`         | partial update (merge) |
-| DELETE | `/api/files/{id}`         | delete one file |
-
-...and the same shape for `/api/bookings`, `/api/payments`, `/api/tasks`,
-`/api/history`.
-
-Two convenience endpoints match what the CRM's file-detail view needs in
-one call instead of five:
-
-- `GET /api/files/{id}/full` — the file plus its bookings, payments,
-  tasks and history in one response.
-- `DELETE /api/files/{id}/cascade` — deletes the file and everything
-  linked to it.
-
-## Testing
-
-```bash
-python test_backend.py
-```
-
-Runs CRUD against SQLite (including a real file-on-disk round trip),
-checks the factory dispatches both connection-string shapes correctly,
-verifies password hashing, and drives the full FastAPI app through its
-HTTP layer — signup/login, that every data route 401s without a token,
-and that two different users genuinely can't see, edit, or delete each
-other's files/bookings/payments/tasks/history, including a check that a
-client can't just send someone else's `userId` in the request body to
-fake ownership. (MongoDB isn't exercised end-to-end since no server is
-available to test against here — only its class wiring and the factory's
-dispatch to it are checked. Point `DB_CONNECTION_STRING` at a real Mongo
-instance and the same `Database` contract applies.)
-
-## The web app
-
-`frontend/index.html` is the CRM you've been building — files, bookings, payments,
-tasks, history, archive, cancelled, production report, calendar, import/backup,
-duplicate/share/print — now talking to this API instead of Claude's built-in storage.
-
-- **Sign-in screen first.** Sign up or log in with email + password; the token is kept in
-  the browser so a reload keeps you signed in, and an expired/invalid token sends you back
-  to sign-in with a message. **Log out** is under the 👤 icon.
-- **Your data, only yours.** Logging out wipes the screen's in-memory data, so the next
-  person on the same browser never sees it.
-- **Saves are confirmed by the server.** If a save fails (offline, rejected), the form stays
-  open with what you typed instead of silently losing it.
-- **Other devices:** there's no live push; the app re-fetches your data whenever you switch
-  back to its tab.
-- **Different host for the API?** In the browser console:
-  `localStorage.setItem('apiBase', 'https://your-api-host')`.
-- Print uses the browser's own print dialog. Excel backup/import load the SheetJS library
-  from a CDN, so those two need internet access.
+| `JWT_SECRET` | – | **Required.** Long random secret signing logins. Production refuses to start without a real one. |
+| `JWT_EXPIRE_DAYS` | `30` | How long a login lasts. |
+| `APP_ENV` | `development` | `production` inside Docker. |
+| `APP_BASE_URL` | – | Public address for reset links, e.g. `https://crm.example.com`. Required in production. |
+| `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASSWORD` `SMTP_FROM` `SMTP_STARTTLS` | – / `587` / … / `true` | Mail server for reset emails. |
+| `RESET_TOKEN_MINUTES` | `60` | How long a reset link works. |
+| `ALLOW_SIGNUP` | `true` | `false` closes new sign-ups. |
+| `DB_CONNECTION_STRING` | `data/tour_crm.db` | A file path = SQLite. `mongodb://…` or `mongodb+srv://…` = MongoDB. |
+| `CORS_ORIGINS` | `*` | Only if the web app is hosted separately from the API. |
+| `DOMAIN` | `localhost` | Docker only: the domain Caddy gets an HTTPS certificate for. |
 
 ## Deploying
 
-The repo includes a `Dockerfile`, a `docker-compose.yml` and a `Caddyfile`. Your data lives in
-a Docker volume (SQLite) or in MongoDB, never inside the container image itself.
+The repository has a `Dockerfile`, a `docker-compose.yml` and a `Caddyfile`.
 
-### Option A — your own server (a small VPS) with a domain name
+### On your own server (a small VPS, with a domain)
 
-You need: a server with Docker installed, and a domain whose DNS **A record points at that
-server's IP**. Then, in this folder on the server:
+You need Docker on the server and a domain whose DNS **A record points at the server**. In this folder:
 
 ```bash
 cp .env.example .env
-python3 -c "import secrets; print(secrets.token_hex(32))"   # paste the output as JWT_SECRET in .env
+python3 -c "import secrets; print(secrets.token_hex(32))"     # paste as JWT_SECRET in .env
 # in .env also set:  DOMAIN=crm.yourdomain.com
+#                    APP_BASE_URL=https://crm.yourdomain.com
+#                    SMTP_HOST / SMTP_USER / SMTP_PASSWORD / SMTP_FROM   (for reset emails)
 docker compose up -d --build
 ```
 
-That's it — Caddy fetches and renews a free HTTPS certificate on its own, and the site is live at
-`https://crm.yourdomain.com`. The app refuses to start if `JWT_SECRET` is missing, still the
-placeholder, or shorter than 32 characters, so you can't deploy it by accident with forgeable logins.
-
-Day-to-day:
+Caddy gets and renews the HTTPS certificate by itself. The app refuses to start if `JWT_SECRET` is missing, still
+the placeholder, or shorter than 32 characters. The startup log says how reset links will be delivered
+(`docker compose logs app`).
 
 ```bash
-docker compose logs -f app                         # watch the logs
-docker compose up -d --build                       # deploy an update after changing the code
-docker compose cp app:/data/tour_crm.db ./backup.db   # back up the database
+docker compose logs -f app                              # watch the logs
+docker compose up -d --build                            # deploy an update
+docker compose cp app:/data/tour_crm.db ./backup.db     # copy the database out
 ```
 
-### Option B — a managed host (Render, Railway, Fly.io, ...)
+### On a managed host (Render, Railway, Fly.io…)
 
-Create a new service **from the Dockerfile** in this folder, and set these environment variables:
-`JWT_SECRET` (a long random value). The host supplies HTTPS and the `PORT` the app listens on.
+Create a service **from the Dockerfile** and set `JWT_SECRET`, `APP_BASE_URL` and the `SMTP_*` variables. The host
+provides HTTPS and the port. **Container disks are wiped on every deploy**, so give it somewhere to keep data:
+a **persistent disk mounted at `/data`** (SQLite), *or* set `DB_CONNECTION_STRING` to a **MongoDB Atlas** URI.
+With SQLite run **one instance** only.
 
-**Give it somewhere durable to keep data** — container disks on these platforms are wiped on every
-deploy, so without one of these your accounts and files will disappear:
+## Your data, backups and moving over
 
-- attach a **persistent disk/volume mounted at `/data`** (SQLite), *or*
-- set `DB_CONNECTION_STRING` to a **MongoDB Atlas** URI — no disk needed. (This is what the
-  swappable database layer is for.)
+**Account → Download all my data (JSON)** saves everything you own as one file; **Import data from a backup
+(JSON)** adds a backup to your account. Ids are re-issued and links between records are rebuilt; a file whose
+number you already have is skipped, so importing twice is harmless. (`GET /api/export` and `POST /api/import`
+do the same through the API.)
 
-With SQLite, run **a single instance** (don't scale out to several copies).
+**Coming from the single-user version that runs inside Claude:** open it, tap the cloud button (**Your data**)
+→ *Download all my data*, sign in here, and import that file.
 
-## Still worth doing before opening signup to the public
+## Tests
 
-- Always serve it over **HTTPS** (Option A does this for you; managed hosts do too) — passwords and
-  tokens travel in requests.
-- There's no password reset, email verification, or login rate-limiting yet; worth adding
-  before opening signup to strangers. If this is just for you and your team, you may want
-  to restrict who can sign up.
-- Set `CORS_ORIGINS` to your real origin if the front end is ever hosted separately.
+```bash
+pip install -r requirements-dev.txt
+python test_backend.py          # storage, ownership, isolation
+python test_auth.py             # sign-up/in, password reset (incl. a fake mail server), limits, import/export
+
+cd frontend-tests && npm install
+npm test                        # the web app in a simulated browser
+npm run test:e2e                # starts the real server, then signs up, resets a password, imports a backup…
+```
+
+GitHub Actions runs the same on every push (`.github/workflows/tests.yml`).
+
+## Layout
+
+```
+app/
+  main.py            API: files, bookings, payments, tasks, history, export/import, /health; serves frontend/
+  models.py          document shapes (extra fields are kept)
+  database.py        the shared Database, chosen by DB_CONNECTION_STRING
+  db/                SQLite and MongoDB behind one interface
+  auth/              sign-up, login, password reset, rate limiting, email sending
+frontend/index.html  the whole web app (one file)
+frontend-tests/      browser-simulation tests and the end-to-end run
+test_backend.py  test_auth.py
+Dockerfile  docker-compose.yml  Caddyfile  .env.example
+```
+
+## Good to know
+
+- **HTTPS matters**: passwords and login tokens travel in requests. The Docker setup gives you HTTPS; plain
+  `uvicorn` on the internet does not.
+- The login token lives in the browser's local storage, which is normal for this kind of app but means a script
+  injected into the page could read it. The app builds its own HTML with escaping throughout.
+- Rate limits are counted in the server process. Behind Caddy they use the real client address; don't expose the
+  app port directly if you rely on them.
+- There are no roles or admin screen: everyone is equal and sees only their own files.
+- The MongoDB backend is covered by tests against an in-memory stand-in, not a live server.
+- `frontend/index.html` also works as a single-user copy inside Claude (it detects the `claude` object there and
+  uses Claude's storage with no sign-in). Everywhere else it talks to this server.

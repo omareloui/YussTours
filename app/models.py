@@ -10,7 +10,7 @@ than strict.
 
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 
 class _Document(BaseModel):
@@ -19,6 +19,15 @@ class _Document(BaseModel):
     the same schema-flexibility the SQLite/Mongo backends already give you."""
 
     model_config = ConfigDict(extra="allow")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _nulls_mean_missing(cls, data):
+        # The web app writes an explicit null for "not set". Treat that as absent so the field's own
+        # default applies, instead of rejecting the whole save over a null in a text field.
+        if isinstance(data, dict):
+            return {k: v for k, v in data.items() if v is not None}
+        return data
 
 
 class FileRecord(_Document):
@@ -29,7 +38,7 @@ class FileRecord(_Document):
     country: str = "egypt"  # "egypt" | "dubai"
     arrival: str = ""
     departure: str = ""
-    pax: Optional[int] = None
+    pax: Optional[float] = None
     guestName: str = ""
     guestList: str = ""
     guestContact: str = ""
