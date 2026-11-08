@@ -83,6 +83,24 @@ client.post("/api/auth/forgot-password", json={"email": "omar@example.com"}); to
 db.update("password_resets", db.find("password_resets", {})[0]["id"], {"expiresAt": int(time.time() * 1000) - 1000})
 check("an expired link is refused", client.post("/api/auth/reset-password", json={"token": tok3, "password": "brand-new-pass1"}).status_code == 400)
 
+# ---------------- change password (signed in) ----------------
+CP = "/api/auth/change-password"
+layla = signup("layla@example.com"); layla_other = {"Authorization": "Bearer " + login("layla@example.com", PW).json()["access_token"]}
+check("change: needs a login", client.post(CP, json={"current_password": PW, "new_password": "fresh-pass-77"}).status_code == 401)
+r = client.post(CP, json={"current_password": "wrong-wrong-1", "new_password": "fresh-pass-77"}, headers=layla)
+check("change: a wrong current password is refused with 400 (not 401, which would sign the app out)", r.status_code == 400 and client.get("/api/auth/me", headers=layla).status_code == 200, r.text)
+check("change: a short new password is refused", client.post(CP, json={"current_password": PW, "new_password": "short"}, headers=layla).status_code == 422)
+check("change: the same password again is refused", client.post(CP, json={"current_password": PW, "new_password": PW}, headers=layla).status_code == 400)
+client.post("/api/auth/forgot-password", json={"email": "layla@example.com"}); layla_tok = token_of(links()[-1])
+r = client.post(CP, json={"current_password": PW, "new_password": "fresh-pass-77"}, headers=layla)
+check("change: the right current password changes it and returns a new login", r.status_code == 200 and r.json()["access_token"] and r.json()["user"]["email"] == "layla@example.com", r.text)
+layla_new = {"Authorization": "Bearer " + r.json()["access_token"]}
+check("change: the new login works straight away", client.get("/api/auth/me", headers=layla_new).status_code == 200)
+check("change: logins from before the change are signed out", client.get("/api/auth/me", headers=layla).status_code == 401 and client.get("/api/auth/me", headers=layla_other).status_code == 401)
+check("change: the old password stops working, the new one works", login("layla@example.com", PW).status_code == 401 and login("layla@example.com", "fresh-pass-77").status_code == 200)
+check("change: an outstanding reset link no longer works", client.post("/api/auth/reset-password", json={"token": layla_tok, "password": "sneaky-pass-11"}).status_code == 400)
+check("change: someone else's login is not affected", client.get("/api/auth/me", headers=omar).status_code == 200)
+
 # ---------------- the link can't be pointed at someone else's site ----------------
 os.environ["APP_BASE_URL"] = "https://crm.example.com/"
 n = len(links()); client.post("/api/auth/forgot-password", json={"email": "amira@example.com"}, headers={"Host": "evil.example"})

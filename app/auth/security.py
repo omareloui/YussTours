@@ -52,10 +52,12 @@ def verify_password(password: str, stored_hash: str) -> bool:
     return hmac.compare_digest(digest.hex(), hex_digest)
 
 
-def create_access_token(user_id: str) -> str:
+def create_access_token(user_id: str, not_before_ms: int = 0) -> str:
     now = datetime.now(timezone.utc)
-    # iatms: issue time to the millisecond, so a password change can tell exactly which logins came before it
-    payload = {"sub": user_id, "iat": now, "iatms": int(now.timestamp() * 1000), "exp": now + timedelta(days=JWT_EXPIRE_DAYS)}
+    # iatms: issue time to the millisecond, so a password change can tell exactly which logins came before it.
+    # not_before_ms lets a token made in the same millisecond as a password change still count as "after" it.
+    iatms = max(int(now.timestamp() * 1000), not_before_ms)
+    payload = {"sub": user_id, "iat": now, "iatms": iatms, "exp": now + timedelta(days=JWT_EXPIRE_DAYS)}
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 

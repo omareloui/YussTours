@@ -860,6 +860,19 @@
     <label class="mini-btn wide" id="importJsonLabel" for="importJsonInput" style="cursor:pointer;">Import data from a backup (JSON)</label>
     <input type="file" id="importJsonInput" accept=".json,application/json" style="position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;">
     <div class="field-hint" id="accountHint" style="margin:8px 2px 0;"></div>
+    <form id="changePwForm" autocomplete="on" style="display:none;" onsubmit="return false;">
+      <div class="section-title">Change password</div>
+      <input type="text" id="cpUser" autocomplete="username" style="display:none;" tabindex="-1" aria-hidden="true">
+      <label for="cpCurrent">Current password</label>
+      <input type="password" id="cpCurrent" autocomplete="current-password">
+      <label for="cpNew">New password (8+ characters)</label>
+      <input type="password" id="cpNew" autocomplete="new-password">
+      <label for="cpNew2">Repeat new password</label>
+      <input type="password" id="cpNew2" autocomplete="new-password">
+      <div class="field-hint" id="cpMsg" style="margin:6px 2px 0; display:none;"></div>
+      <button class="mini-btn wide" id="changePwBtn" type="submit">Change password</button>
+      <div class="field-hint" style="margin:6px 2px 0;">Other devices signed in to this account will be signed out.</div>
+    </form>
     <button class="primary-btn" id="logoutBtn" type="button">Log out</button>
   </div>
 </div>
@@ -1105,7 +1118,7 @@
     if(typeof d === 'string') return d;
     if(Array.isArray(d) && d.length){
       const e = d[0], field = (e.loc || []).slice(-1)[0];
-      if(field === 'password') return 'Password must be at least 8 characters.';
+      if(field === 'password' || field === 'new_password') return 'Password must be at least 8 characters.';
       if(field === 'email') return 'Enter a valid email address.';
       return (field ? field + ': ' : '') + (e.msg || 'not valid');
     }
@@ -1298,7 +1311,38 @@
       : 'To move to the version with sign-in and separate accounts: download your data here, sign in there, and import this file.';
     $('importJsonLabel').style.display = SERVER_MODE ? 'flex' : 'none';
     $('logoutBtn').style.display = SERVER_MODE ? 'block' : 'none';
+    $('changePwForm').style.display = SERVER_MODE ? 'block' : 'none';
+    $('cpUser').value = currentUser ? currentUser.email : '';
+    $('cpCurrent').value = ''; $('cpNew').value = ''; $('cpNew2').value = '';
+    showCpMsg();
     openOverlay('overlayAccount');
+  }
+  function showCpMsg(kind, text){
+    const el = $('cpMsg');
+    el.style.display = text ? 'block' : 'none';
+    el.textContent = text || '';
+    el.style.color = kind === 'err' ? 'var(--red)' : '';
+  }
+  let changePwBusy = false;
+  async function changePassword(){
+    if(changePwBusy) return;
+    const cur = $('cpCurrent').value, pw = $('cpNew').value;
+    showCpMsg();
+    if(!cur){ showCpMsg('err', 'Enter your current password.'); return; }
+    if(pw.length < 8){ showCpMsg('err', 'New password must be at least 8 characters.'); return; }
+    if(pw !== $('cpNew2').value){ showCpMsg('err', "The two new passwords don't match."); return; }
+    if(pw === cur){ showCpMsg('err', 'The new password must be different from the current one.'); return; }
+    changePwBusy = true; $('changePwBtn').disabled = true;
+    try{
+      const r = await apiFetch('/api/auth/change-password', {method:'POST', body:{current_password:cur, new_password:pw}});
+      authToken = r.access_token; lsSet(TOKEN_KEY, authToken); currentUser = r.user;   // this session carries on
+      $('cpCurrent').value = ''; $('cpNew').value = ''; $('cpNew2').value = '';
+      showCpMsg('ok', 'Your password has been changed.');
+    }catch(e){
+      if(!(e instanceof ApiError && e.status === 401)) showCpMsg('err', e.message || 'Something went wrong.');
+    }finally{
+      changePwBusy = false; $('changePwBtn').disabled = false;
+    }
   }
   async function exportJson(){
     const strip = arr => arr.map(d=>{ const c = Object.assign({}, d); delete c.userId; return c; });
@@ -1320,6 +1364,7 @@
   $('syncIcon').addEventListener('click', openAccountSheet);
   $('exportJsonBtn').addEventListener('click', exportJson);
   $('logoutBtn').addEventListener('click', ()=> logout());
+  $('changePwForm').addEventListener('submit', e=>{ e.preventDefault(); changePassword(); });
   $('importJsonInput').addEventListener('change', ()=>{
     const f = $('importJsonInput').files && $('importJsonInput').files[0];
     $('importJsonInput').value = '';

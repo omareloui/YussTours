@@ -10,6 +10,7 @@ from .dependencies import get_current_user
 from .email import reset_ttl_minutes, send_password_reset, smtp_configured
 from .ratelimit import client_ip, limiter
 from .schemas import (
+    ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
     MessageResponse,
@@ -43,9 +44,9 @@ def _signup_open() -> bool:
     return os.environ.get("ALLOW_SIGNUP", "true").strip().lower() not in ("0", "false", "no", "off")
 
 
-def _token_response(user: dict) -> TokenResponse:
+def _token_response(user: dict, not_before_ms: int = 0) -> TokenResponse:
     return TokenResponse(
-        access_token=create_access_token(user["id"]),
+        access_token=create_access_token(user["id"], not_before_ms),
         user=UserPublic(id=user["id"], email=user["email"], createdAt=user.get("createdAt")),
     )
 
@@ -89,6 +90,23 @@ def login(payload: LoginRequest, request: Request):
 @router.get("/me", response_model=UserPublic)
 def me(current_user: dict = Depends(get_current_user)):
     return UserPublic(**current_user)
+
+
+@router.post("/change-password", response_model=TokenResponse)
+def change_password(payload: ChangePasswordRequest, current_user: dict = Depends(get_current_user)):
+    """Change the signed-in user's password. Every other login is signed out (as with a reset);
+    the caller gets a fresh token back so this session carries on."""
+    limiter.check(f"change:user:{current_user['id']}", 10, 3600)
+    user = db.get("users", current_user["id"])
+    # 400, not 401: a 401 means "your login is no good" and would sign the frontend out
+    if user is None or not verify_password(payload.current_password, user.get("passwordHash", "")):
+        raise HTTPException(status_code=400, detail="Your current password is not correct.")
+    if payload.new_password == payload.current_password:
+        raise HTTPException(status_code=400, detail="The new password must be different from the current one.")
+    changed_at = _now_ms()
+    db.update("users", user["id"], {"passwordHash": hash_password(payload.new_password), "passwordChangedAt": changed_at})
+    db.delete_many("password_resets", {"userId": user["id"]})        # an outstanding reset link shouldn't undo this
+    return _token_response(user, not_before_ms=changed_at + 1)
 
 
 # ---------------- password reset ----------------
