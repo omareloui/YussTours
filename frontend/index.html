@@ -1710,6 +1710,7 @@
     refreshFileNoHint();
     updateArrivalMonthHint();
     setNationalityField(f ? f.companyNationality : '');
+    natTouched = !!(f && f.companyNationality); natAuto = '';
     initDestinationForm(f);
     initLinkForm(f);
     $('deleteFileBtn').style.display = id ? 'block' : 'none';
@@ -1750,6 +1751,41 @@
   }
   const readNationality = () => $('fNationality').value === '__other' ? $('fNationalityOther').value.trim() : $('fNationality').value;
   $('fNationality').addEventListener('change', syncNationalityOther);
+
+  // The nationality belongs to the company: typing a known company fills it in (until you pick one yourself),
+  // and saving a nationality copies it to every other file of that company.
+  const companyKey = s => String(s || '').trim().toLowerCase();
+  let natTouched = false;    // nationality picked by hand in this form
+  let natAuto = '';          // the value we filled in from the company, if any
+  function companyNationalityFor(company, exceptId){
+    const key = companyKey(company);
+    if(!key) return '';
+    const same = files.filter(x=>x.id!==exceptId && companyKey(x.company)===key && natOf(x))
+      .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    return same.length ? natOf(same[0]) : '';
+  }
+  function autoFillNationality(){
+    if(natTouched) return;
+    const nat = companyNationalityFor($('fCompany').value, editingFileId);
+    if(nat){ setNationalityField(nat); natAuto = nat; }
+    else if(natAuto && readNationality() === natAuto){ setNationalityField(''); natAuto = ''; }
+  }
+  $('fCompany').addEventListener('input', autoFillNationality);
+  $('fCompany').addEventListener('change', autoFillNationality);
+  $('fNationality').addEventListener('change', ()=>{ natTouched = true; });
+  $('fNationalityOther').addEventListener('input', ()=>{ natTouched = true; });
+  async function syncCompanyNationality(fileId, data){
+    const key = companyKey(data.company), nat = natOf(data);
+    if(!key || !nat) return 0;
+    const others = files.filter(x=>x.id!==fileId && companyKey(x.company)===key && natOf(x)!==nat).map(x=>x.id);
+    for(const oid of others){
+      const o = files.find(x=>x.id===oid);   // re-read: earlier saves may have changed it
+      if(!o) continue;
+      const d = Object.assign({}, o, {companyNationality:nat, updatedAt:Date.now()}); delete d.id;
+      await saveDoc('files', oid, d);
+    }
+    return others.length;
+  }
 
   let formDests = [];        // countries ticked for a combined file
   let formLegDates = {};     // code -> {arrival, departure}
@@ -2096,6 +2132,8 @@
     const oldFile = editingFileId ? files.find(x=>x.id===editingFileId) : null;
     const id = await saveDoc('files', editingFileId, data);
     await afterFileSaved(id, data, oldFile);
+    const natSynced = await syncCompanyNationality(id, data);
+    if(natSynced) showToast(natOf(data) + ' set on ' + natSynced + ' other file' + (natSynced > 1 ? 's' : '') + ' of ' + data.company + '.');
     if(oldFile){
       for(const key in CHECKLIST_LABELS){
         const before = !!oldFile[key];

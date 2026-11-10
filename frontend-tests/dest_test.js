@@ -68,6 +68,16 @@ const closeAll=()=>d.querySelectorAll('.overlay.open').forEach(o=>o.classList.re
  ok('N: ...and groups with the other Spain files', [...d.querySelectorAll('#filesList .tbl-group')].some(g=>/^Spain \(2\)$/.test(g.textContent.replace(/\s+/g,' ').trim())));
  click(d.querySelector('#groupChips [data-group="none"]'));
  await edit('SE-OLD'); ok('N: ...and opens selected as Spain', $('fNationality').value==='Spain'); closeAll();
+ // the nationality belongs to the company
+ $('fabBtn').click(); set('fFileNo','SC1'); set('fCompany','Same Co'); set('fNationality','Portugal'); await save();
+ $('fabBtn').click(); set('fFileNo','SC2'); set('fCompany','same co ');
+ ok('N: typing a known company fills in its nationality', $('fNationality').value==='Portugal', $('fNationality').value);
+ set('fCompany','Brand New Co'); ok('N: ...and clears it again for an unknown company', $('fNationality').value==='', $('fNationality').value);
+ set('fCompany','Same Co'); set('fNationality','Brazil'); await save();
+ ok('N: saving a nationality moves every file of the company to it', fileNo('SC1').companyNationality==='Brazil' && fileNo('SC2').companyNationality==='Brazil', fileNo('SC1').companyNationality);
+ ok('N: ...other companies are left alone', fileNo('SE101').companyNationality==='Portugal');
+ $('fabBtn').click(); set('fNationality','Chile'); set('fCompany','Same Co');
+ ok('N: a nationality picked by hand is not overwritten by the company', $('fNationality').value==='Chile', $('fNationality').value); closeAll();
  await openFile('SE100'); ok('N: detail shows company · nationality', /Julia Tours\s*·\s*Spain/.test($('detailMeta').textContent.replace(/\s+/g,' ')), $('detailMeta').textContent.replace(/\s+/g,' ').slice(0,200)); closeAll();
 
  // ============ DESTINATION ============
