@@ -137,6 +137,8 @@
   .pill.overdue{ background:var(--red-soft); color:var(--red); }
   .pill.warn{ background:var(--amber-soft); color:var(--amber); }
   .pill.link{ background:var(--sky100); color:var(--teal); }
+  .todo{ display:inline-block; font-size:10.5px; padding:1px 7px; border-radius:999px; font-weight:700; background:var(--amber-soft); color:var(--amber); margin-right:4px; }
+  .todo-ok{ color:var(--green); font-weight:700; font-size:11.5px; }
   .ochip{ display:inline-block; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800; background:var(--sky100); color:var(--ink); }
   .ochip.dubai{ background:var(--sky200); }
 
@@ -459,6 +461,7 @@
         <option value="pax">Sort: Guests</option>
         <option value="company">Sort: Company</option>
         <option value="fileNo">Sort: File No.</option>
+        <option value="clientPay">Sort: Client payment</option>
         <option value="recent">Sort: Recently added</option>
       </select>
     </div>
@@ -3014,7 +3017,7 @@
     {h:'Arrival',           w:'62px',                min:62},
     {h:'Dep.',              w:'62px',                min:62},
     {h:'Pax',               w:'30px',                min:30, cls:'num'},
-    {h:'Hotels & cruises',  w:'minmax(190px,2fr)',   min:190},
+    {h:'Pending',           w:'minmax(190px,2fr)',   min:190},
     {h:'Next due',          w:'minmax(150px,1.2fr)', min:150},
     {h:'Company pays by',   w:'minmax(125px,0.9fr)', min:125},
     {h:'Flags',             w:'minmax(70px,auto)',   min:70}
@@ -3031,13 +3034,26 @@
     const what = paymentAmount(x) > 0 ? paymentMoney(x) : (hasPct(x) ? Number(x.percent) + '%' : '');
     return {text:'💰 ' + shortDate(x.dueDate) + (what ? ' · ' + what : '') + (dated.length > 1 ? ' +' + (dated.length - 1) : ''), cls: daysUntil(x.dueDate) < 0 ? 'red' : null};
   }
+  // Checklist items still missing on a file (visa items left out on purpose), shown on the file's line
+  function pendingItems(f){
+    const items = [['Intl. flight', f.intlFlight], ['Contact', f.contact]];
+    if(f.bookingType==='group') items.push(['Airport sign', f.airportSign]);
+    if(f.country==='egypt') items.push(['Passports', f.passports], ['Domestic', f.domestic], ['Final files', f.finalFiles]);
+    return items.filter(([, done])=> !done).map(([label])=> label);
+  }
+  function pendingCell(f){
+    const todo = pendingItems(f);
+    if(!todo.length) return '<span class="todo-ok">✓ All set</span>';
+    return '<span title="Missing: ' + esc(todo.join(', ')) + '">' + todo.map(t=> '<span class="todo">' + esc(t) + '</span>').join('') + '</span>';
+  }
+  // Date of the next open payment due from the client ('' when none)
+  function nextClientPayDate(f){
+    const due = payments.filter(x=>x.fileId===f.id && x.direction!=='pay' && x.status!=='paid' && x.dueDate).map(x=>x.dueDate).sort();
+    return due[0] || '';
+  }
   function fileRowData(f){
     const flags = fileFlags(f);
     const fBookings = bookings.filter(b=>b.fileId===f.id);
-    const stays = fBookings.filter(b=>isStayType(b.type)).sort((a,b)=>(stayIn(a)||'9999').localeCompare(stayIn(b)||'9999'));
-    const services = fBookings.filter(b=>!isStayType(b.type));
-    const hotels = (stays.map(b=> typeIcon(b.type) + ' ' + (b.name||typeLabel(b.type)) + (rangeShort(stayIn(b), stayOut(b)) ? ' ' + rangeShort(stayIn(b), stayOut(b)) : '')).join(' · ') || '—')
-      + (services.length ? ' · 🧾' + services.length : '');
     const fAlerts = [];
     fBookings.forEach(b=> bookingAlerts(b).forEach(a=> fAlerts.push({date:a.date, label:a.label+' '+b.name, overdue:a.overdue})));
     tasks.filter(x=>x.fileId===f.id && !x.done && x.dueDate).forEach(x=> fAlerts.push({date:x.dueDate, label:taskText(x), overdue:daysUntil(x.dueDate)<0}));
@@ -3063,7 +3079,7 @@
         esc(destSummary(f, true)),
         esc(shortDate(f.arrival)), esc(shortDate(f.departure)),
         f.pax != null ? String(f.pax) : '',
-        esc(hotels), esc(nextText), moneyText(cp.text), pills
+        pendingCell(f), esc(nextText), moneyText(cp.text), pills
       ],
       cellCls: [null, null, 'dim', null, null, null, null, null, (next && next.overdue && !f.cancelled) ? 'red' : 'dim', cp.cls, null]
     };
@@ -3094,6 +3110,7 @@
       if(sortMode==='fileNo') return (a.fileNo||'').localeCompare(b.fileNo||'', undefined, {numeric:true});
       if(sortMode==='departure') return (a.departure||'9999').localeCompare(b.departure||'9999');
       if(sortMode==='recent') return (b.updatedAt||0)-(a.updatedAt||0);
+      if(sortMode==='clientPay') return (nextClientPayDate(a)||'9999').localeCompare(nextClientPayDate(b)||'9999') || (a.arrival||'9999').localeCompare(b.arrival||'9999');
       return (a.arrival||'9999').localeCompare(b.arrival||'9999');
     });
   }

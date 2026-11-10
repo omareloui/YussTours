@@ -40,14 +40,14 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  // ================= 1. FILES LIST: one spreadsheet line per file =================
  $('overlayFileDetail').classList.remove('open'); d.querySelector('nav.tabs button[data-view="files"]').click(); await sleep(30);
  ok('1: files are table rows, not cards', tblRows('#filesList').length===1 && !d.querySelector('#filesList .card'));
- ok('1: column headings', JSON.stringify(heads('#filesList'))===JSON.stringify(['File · Company','Office','Nationality','Destination','Arrival','Dep.','Pax','Hotels & cruises','Next due','Company pays by','Flags']), JSON.stringify(heads('#filesList')));
+ ok('1: column headings', JSON.stringify(heads('#filesList'))===JSON.stringify(['File · Company','Office','Nationality','Destination','Arrival','Dep.','Pax','Pending','Next due','Company pays by','Flags']), JSON.stringify(heads('#filesList')));
  const r = tblRows('#filesList')[0], c = cells(r);
  ok('1: file number first, company next to it', c[0]==='SE100 · Julia Tours', c[0]);
  ok('1: the guest name is NOT shown', !/Secret Guest Name/.test(d.querySelector('#filesList').textContent));
  ok('1: office chip (EG / AE)', c[1]==='EG', c[1]);
  ok('1: arrival and departure on the same line', c[4]===sd(ARR) && c[5]===sd(DEP), c[4]+' / '+c[5]);
  ok('1: pax', c[6]==='12');
- ok('1: hotels with their dates, services counted', /🏨 Ramses Hilton \S+/.test(c[7]) && /🏨 Overlap Inn/.test(c[7]) && /🧾1$/.test(c[7]), c[7]);
+ ok('1: pending shows missing checklist items, never the visa', /Intl\. flight/.test(c[7]) && /Contact/.test(c[7]) && /Final files/.test(c[7]) && !/Visa/i.test(c[7]) && !/Ramses Hilton/.test(c[7]), c[7]);
  ok('1: next due is the overdue task, in red', /^⚠ Task: Old task · /.test(c[8]) && r.children[8].classList.contains('red'), c[8]);
  ok('1: flags show overdue count and overlap', /⚠\d/.test(c[10]) && /⇄/.test(c[10]), c[10]);
  ok('1: the row is marked red (overdue)', r.classList.contains('red'));
@@ -61,7 +61,10 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  $('fabBtn').click(); set('fFileNo','SE200'); set('fCompany','Today Co'); set('fArrival',iso(0)); set('fPax','14');
  d.querySelector('#overlayFileForm .seg-gstatus[data-val="pending"]').click(); $('saveFileBtn').click(); await sleep(120);
  ok('1: country comes from the number: S-… is Dubai', cells(rowFor('#filesList','S-261126'))[1]==='AE');
- ok('1: a file with no hotels shows a dash', cells(rowFor('#filesList','S-261126'))[7]==='—');
+ ok('1: a Dubai file lists only the shared items as pending', cells(rowFor('#filesList','S-261126'))[7]==='Intl. flightContact', cells(rowFor('#filesList','S-261126'))[7]);
+ $('sortSel').value='clientPay'; $('sortSel').dispatchEvent(new w.Event('change',{bubbles:true})); await sleep(30);
+ ok('1: sort by client payment puts the file with a payment due first', cells(tblRows('#filesList')[0])[0].startsWith('SE100'), cells(tblRows('#filesList')[0])[0]);
+ $('sortSel').value='arrival'; $('sortSel').dispatchEvent(new w.Event('change',{bubbles:true})); await sleep(30);
  ok('1: pending group is flagged "Grp" with a yellow row', /Grp/.test(cells(rowFor('#filesList','SE200'))[10]) && rowFor('#filesList','SE200').classList.contains('yellow'));
  // grouping
  click(d.querySelector('#groupChips [data-group="company"]')); await sleep(30);
