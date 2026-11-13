@@ -1974,13 +1974,14 @@
   /* ---------------- file number rules ----------------
      S-…  = Dubai        SE… = Egypt
      S-251126 = Dubai, file #25, arriving Nov 2026
+     SE251126 = Egypt, file #25, arriving Nov 2026 (SE-251126 works too)
      (read the digits from the right: 26 = year, 11 = month, whatever is left = file number) */
   function parseFileNo(raw){
     const s = String(raw || '').trim().toUpperCase();
-    if(/^SE/.test(s)) return {country:'egypt'};
-    if(!/^S-/.test(s)) return null;
-    const out = {country:'dubai'};
-    const m = /^S-(\d+)$/.exec(s);
+    let out, m;
+    if(/^SE/.test(s)){ out = {country:'egypt'}; m = /^SE-?(\d+)$/.exec(s); }
+    else if(/^S-/.test(s)){ out = {country:'dubai'}; m = /^S-(\d+)$/.exec(s); }
+    else return null;
     if(m && m[1].length >= 5){
       const d = m[1];
       const mm = Number(d.slice(-4, -2));
@@ -1996,7 +1997,7 @@
     const info = parseFileNo($('fFileNo').value);
     if(!info){
       hint.style.color = ''; hint.style.fontWeight = '';
-      hint.textContent = 'S-… = Dubai · SE… = Egypt. Example: S-251126 = file 25, arriving Nov 2026.';
+      hint.textContent = 'S-… = Dubai · SE… = Egypt. Example: S-251126 / SE251126 = file 25, arriving Nov 2026.';
       return;
     }
     hint.style.color = 'var(--green)'; hint.style.fontWeight = '700';
