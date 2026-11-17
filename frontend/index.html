@@ -821,6 +821,7 @@
     <select id="pyStatus">
       <option value="pending">Pending</option>
       <option value="paid">Paid</option>
+      <option value="guaranteed">Guaranteed</option>
     </select>
     <label>Note</label>
     <textarea id="pyNote"></textarea>
@@ -2427,7 +2428,7 @@
     let overdue = 0, upcoming = 0;
     bk.forEach(b=> bookingAlerts(b).forEach(a=>{ if(a.overdue) overdue++; else if(a.upcoming) upcoming++; }));
     py.forEach(p=>{
-      if(p.status!=='paid' && p.dueDate){ const d=daysUntil(p.dueDate); if(d<0) overdue++; else if(d<=7) upcoming++; }
+      if(!paySettled(p) && p.dueDate){ const d=daysUntil(p.dueDate); if(d<0) overdue++; else if(d<=7) upcoming++; }
     });
     tk.forEach(t=>{
       if(!t.done && t.dueDate){ const d=daysUntil(t.dueDate); if(d<0) overdue++; else if(d<=7) upcoming++; }
@@ -2592,11 +2593,12 @@
     const recv = py.filter(p=>p.direction !== 'pay');
     const sched = recv.reduce((s,p)=> s + paymentPercent(p), 0);
     const got = recv.filter(p=>p.status==='paid').reduce((s,p)=> s + paymentPercent(p), 0);
+    const guar = recv.filter(p=>p.status==='guaranteed').reduce((s,p)=> s + paymentPercent(p), 0);
     const sumEl = $('paySummary');
     if(recv.length && sched > 0){
       const invT = Number(f.invoiceTotal) || 0;
       const money = invT > 0 ? ' (received ' + round2(invT * got / 100).toLocaleString() + ' of ' + invT.toLocaleString() + ' ' + (f.invoiceCurrency||'') + ')' : '';
-      sumEl.textContent = 'Scheduled ' + round2(sched) + '% · Received ' + round2(got) + '%' + (sched < 100 ? ' · ' + round2(100 - sched) + '% not scheduled yet' : '') + money;
+      sumEl.textContent = 'Scheduled ' + round2(sched) + '% · Received ' + round2(got) + '%' + (guar > 0 ? ' · Guaranteed ' + round2(guar) + '%' : '') + (sched < 100 ? ' · ' + round2(100 - sched) + '% not scheduled yet' : '') + money;
       sumEl.style.display = 'block';
     }else{
       sumEl.style.display = 'none';
@@ -2609,14 +2611,14 @@
       {h:'Details', w:'minmax(130px,1.5fr)', min:130}
     ];
     const pyRows = py.map(p=>{
-      const overdue = p.status!=='paid' && p.dueDate && daysUntil(p.dueDate)<0;
+      const overdue = !paySettled(p) && p.dueDate && daysUntil(p.dueDate)<0;
       const pct = paymentPercent(p);
       const details = p.direction==='pay' ? ('Pay to ' + (p.party||'') + (p.note ? ' · ' + p.note : '')) : (p.note || '');
       return {
         attrs: 'data-edit-py="' + esc(p.id) + '"',
         cls: overdue ? 'red' : '',
-        cells: [esc(p.dueDate ? shortDate(p.dueDate) : 'no date'), pct ? round2(pct) + '%' : '', esc(paymentMoney(p)), p.status==='paid' ? '✓ paid' : (overdue ? 'overdue' : 'pending'), esc(details)],
-        cellCls: [overdue ? 'red' : null, null, null, p.status==='paid' ? 'dim' : (overdue ? 'red' : null), 'dim']
+        cells: [esc(p.dueDate ? shortDate(p.dueDate) : 'no date'), pct ? round2(pct) + '%' : '', esc(paymentMoney(p)), p.status==='paid' ? '✓ paid' : (p.status==='guaranteed' ? '🛡 guar.' : (overdue ? 'overdue' : 'pending')), esc(details)],
+        cellCls: [overdue ? 'red' : null, null, null, paySettled(p) ? 'dim' : (overdue ? 'red' : null), 'dim']
       };
     });
     $('detailPayments').innerHTML = py.length ? tableHtml(PY_COLS, pyRows) : '<div class="empty">No payments recorded</div>';
@@ -2811,6 +2813,8 @@
     return Number(p.amount) || 0;
   }
   function paymentCurrency(p){ return p.currency || fileOf(p).invoiceCurrency || ''; }
+  // Paid, or guaranteed (money not in yet but secured, so it isn't chased as due/overdue)
+  function paySettled(p){ return p.status==='paid' || p.status==='guaranteed'; }
   // Its share of the invoice total, whether it was entered as a % or as an amount.
   function paymentPercent(p){
     if(hasPct(p)) return Number(p.percent);
@@ -3094,8 +3098,8 @@
   function companyPayCell(f){
     const py = payments.filter(x=>x.fileId===f.id && x.direction!=='pay');
     if(!py.length) return {text:'—', cls:'dim'};
-    const open = py.filter(x=>x.status!=='paid');
-    if(!open.length) return {text:'✓ paid', cls:'dim'};
+    const open = py.filter(x=>!paySettled(x));
+    if(!open.length) return {text: py.some(x=>x.status==='guaranteed') ? '🛡 guaranteed' : '✓ paid', cls:'dim'};
     const dated = open.filter(x=>x.dueDate).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
     if(!dated.length) return {text:'💰 no date yet', cls:'dim'};
     const x = dated[0];
@@ -3116,7 +3120,7 @@
   }
   // Date of the next open payment due from the client ('' when none)
   function nextClientPayDate(f){
-    const due = payments.filter(x=>x.fileId===f.id && x.direction!=='pay' && x.status!=='paid' && x.dueDate).map(x=>x.dueDate).sort();
+    const due = payments.filter(x=>x.fileId===f.id && x.direction!=='pay' && !paySettled(x) && x.dueDate).map(x=>x.dueDate).sort();
     return due[0] || '';
   }
   function fileRowData(f){
@@ -3434,7 +3438,7 @@
     tasks.filter(t=>activeIds.has(t.fileId) && !t.done && t.dueDate).forEach(t=>{
       add(t.dueDate, 'alert', taskText(t), t.fileId, daysUntil(t.dueDate)<0);
     });
-    payments.filter(p=>activeIds.has(p.fileId) && p.status!=='paid' && p.dueDate).forEach(p=>{
+    payments.filter(p=>activeIds.has(p.fileId) && !paySettled(p) && p.dueDate).forEach(p=>{
       add(p.dueDate, 'alert', payTitle(p), p.fileId, daysUntil(p.dueDate)<0);
     });
     files.filter(f=>!f.cancelled).forEach(f=> visaDeadlineAlert(f, a=> add(a.date, 'alert', a.label, a.fileId, a.overdue)));
@@ -3516,7 +3520,7 @@
     });
     files.filter(f=>!f.cancelled).forEach(f=> visaDeadlineAlert(f, a=> rows.push({date:a.date, title:a.label, fileId:a.fileId, overdue:a.overdue})));
     // money to receive from the companies (and anything still to pay) is a follow-up too
-    payments.filter(x=>activeIds.has(x.fileId) && x.status!=='paid' && x.dueDate).forEach(x=>{
+    payments.filter(x=>activeIds.has(x.fileId) && !paySettled(x) && x.dueDate).forEach(x=>{
       rows.push({date:x.dueDate, title:(x.direction==='pay' ? '💸 ' : '💰 ') + payTitle(x) + ' · ' + paymentMoney(x), fileId:x.fileId, overdue:daysUntil(x.dueDate)<0});
     });
     rows.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
@@ -3594,7 +3598,7 @@
       todo.push({date:a.date, text:a.label + ': ' + (b.name||typeLabel(b.type)), fileId:b.fileId})));
     tasks.filter(x=>activeIds.has(x.fileId) && !x.done).forEach(x=> todo.push({date:x.dueDate||'', text:taskText(x), fileId:x.fileId}));
     files.filter(f=>!f.cancelled).forEach(f=> visaDeadlineAlert(f, a=> todo.push({date:a.date, text:a.label, fileId:a.fileId})));
-    payments.filter(p=>activeIds.has(p.fileId) && p.status!=='paid' && p.dueDate).forEach(p=>
+    payments.filter(p=>activeIds.has(p.fileId) && !paySettled(p) && p.dueDate).forEach(p=>
       todo.push({date:p.dueDate, text:(p.direction==='pay' ? '💸 ' : '💰 ') + payTitle(p) + ' · ' + paymentMoney(p), fileId:p.fileId}));
     todo.forEach(it=>{ it.days = it.date ? daysUntil(it.date) : null; it.overdue = it.days != null && it.days < 0; });
 
