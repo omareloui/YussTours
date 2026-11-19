@@ -2708,8 +2708,19 @@
   $('bkDate').addEventListener('input', checkDateWarnings);
   $('bkCheckIn').addEventListener('input', checkDateWarnings);
   $('bkCheckOut').addEventListener('input', checkDateWarnings);
+  // Keep the stay pickers inside the file's arrival..departure, so the check-in calendar opens at
+  // the arrival month and the check-out one at the check-in month. Typed dates outside the range
+  // still save; the range warning flags them.
+  function syncStayLimits(){
+    const f = files.find(x=>x.id===currentDetailFileId) || {};
+    const arr = f.arrival || '', dep = f.departure || '';
+    $('bkCheckIn').min = arr;
+    $('bkCheckIn').max = dep;
+    $('bkCheckOut').min = $('bkCheckIn').value || arr;
+    $('bkCheckOut').max = dep;
+  }
   $('bkCheckIn').addEventListener('change', ()=>{
-    $('bkCheckOut').min = $('bkCheckIn').value || '';   // the check-out picker opens at the check-in month
+    syncStayLimits();
     checkDateWarnings();
   });
 
@@ -2748,7 +2759,7 @@
     $('bkDate').value = (b && !isStay) ? (b.date||'') : '';
     $('bkCheckIn').value = isStay ? stayIn(b) : '';
     $('bkCheckOut').value = isStay ? stayOut(b) : '';
-    $('bkCheckOut').min = $('bkCheckIn').value || '';
+    syncStayLimits();
     $('bkBookBy').value = b ? (b.bookBy||'') : '';
     $('bkPayBy').value = b ? (b.payBy||'') : '';
     $('bkTotal').value = b ? (b.total!=null?b.total:'') : '';
