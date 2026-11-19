@@ -3592,14 +3592,22 @@
     $('dashDate').innerHTML = icon('calendar', 16) + '<span>' + new Date(t + 'T00:00:00').toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year:'numeric'}) + '</span>';
     const activeIds = activeFileIds();
 
-    // Everything I have to do: tasks, hotel/cruise/service deadlines, visa deadlines, and the money to receive (or pay) with a date.
+    // Everything I have to do: tasks, hotel/cruise/service deadlines, visa deadlines, and the money to receive (or pay).
+    // "Sticky" items stay in the list whatever their date (and are never cut by the cap): a payment until it is paid
+    // or guaranteed, and a hotel until it is booked (or, for a hold, cancelled).
     const todo = [];
-    bookings.filter(b=>activeIds.has(b.fileId)).forEach(b=> bookingAlerts(b).forEach(a=>
-      todo.push({date:a.date, text:a.label + ': ' + (b.name||typeLabel(b.type)), fileId:b.fileId})));
+    bookings.filter(b=>activeIds.has(b.fileId)).forEach(b=>{
+      const name = b.name||typeLabel(b.type);
+      const hotel = b.type==='hotel';
+      bookingAlerts(b).filter(a=> !hotel || a.label==='Pay by').forEach(a=>
+        todo.push({date:a.date, text:a.label + ': ' + name, fileId:b.fileId}));
+      if(hotel && !b.confirmed)
+        todo.push({date:b.bookBy||'', text:(b.temporary ? 'Cancel hold: ' : 'Book hotel: ') + name, fileId:b.fileId, sticky:true});
+    });
     tasks.filter(x=>activeIds.has(x.fileId) && !x.done).forEach(x=> todo.push({date:x.dueDate||'', text:taskText(x), fileId:x.fileId}));
     files.filter(f=>!f.cancelled).forEach(f=> visaDeadlineAlert(f, a=> todo.push({date:a.date, text:a.label, fileId:a.fileId})));
-    payments.filter(p=>activeIds.has(p.fileId) && !paySettled(p) && p.dueDate).forEach(p=>
-      todo.push({date:p.dueDate, text:(p.direction==='pay' ? '💸 ' : '💰 ') + payTitle(p) + ' · ' + paymentMoney(p), fileId:p.fileId}));
+    payments.filter(p=>activeIds.has(p.fileId) && !paySettled(p)).forEach(p=>
+      todo.push({date:p.dueDate||'', text:(p.direction==='pay' ? '💸 ' : '💰 ') + payTitle(p) + ' · ' + paymentMoney(p), fileId:p.fileId, sticky:true}));
     todo.forEach(it=>{ it.days = it.date ? daysUntil(it.date) : null; it.overdue = it.days != null && it.days < 0; });
 
     const dated = todo.filter(it=>it.days != null);
@@ -3608,12 +3616,13 @@
     $('kReceive').textContent = payments.filter(p=>activeIds.has(p.fileId) && p.direction==='receive' && p.status!=='paid').length;
     $('kPay').textContent = bookings.filter(b=>activeIds.has(b.fileId) && (Number(b.total)||0) - (Number(b.paid)||0) > 0).length;
 
-    // The list: everything overdue, due today, and due in the next two weeks; undated tasks come last.
+    // The list: everything overdue, due today, and due in the next two weeks, plus every sticky item; undated ones come last.
     const HORIZON = 14, LIMIT = 25;
     const todayLabel = 'Today · ' + new Date(t + 'T00:00:00').toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
-    const visible = todo.filter(it=> it.days == null || it.days <= HORIZON)
+    const visible = todo.filter(it=> it.sticky || it.days == null || it.days <= HORIZON)
       .sort((a,b)=> (a.date||'9999').localeCompare(b.date||'9999'));
-    const listed = visible.slice(0, LIMIT);
+    let capped = 0;
+    const listed = visible.filter(it=> it.sticky || capped++ < LIMIT);
     listed.forEach(it=>{
       if(it.days == null){ it.band = 'No date'; }
       else if(it.days < 0){ it.band = 'Overdue'; it.bandCls = 'red'; }

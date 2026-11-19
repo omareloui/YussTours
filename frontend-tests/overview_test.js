@@ -36,7 +36,7 @@ const put=async(c,id,o)=>{ await db.collection(c).doc(id).set(o); };
  const nodes=[...d.querySelectorAll('#dashTodo .tbl-group, #dashTodo .tbl-row')];
  const seq=nodes.map(n=>n.classList.contains('tbl-group') ? '['+n.textContent.replace(/\s+/g,' ').trim()+']' : cells(n)[3]);
  const todayBand='Today · '+new Date(iso(0)+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
- const expected=['[Overdue]','Task: Call hotel','Receive 30% from Julia Tours · 3,000 USD','['+todayBand+']','Task: Send vouchers','[Next 7 days]','Deadline: Ramses Hilton','Receive 20% from Julia Tours · 2,000 USD','Task: Book transfer','[Later]','Pay to Hotel X · 500 USD','Task: Confirm cruise','[No date]','Task: Undated thing'];
+ const expected=['[Overdue]','Task: Call hotel','Receive 30% from Julia Tours · 3,000 USD','['+todayBand+']','Task: Send vouchers','[Next 7 days]','Book hotel: Ramses Hilton','Receive 20% from Julia Tours · 2,000 USD','Task: Book transfer','[Later]','Pay to Hotel X · 500 USD','Task: Confirm cruise','[No date]','Task: Undated thing'];
  ok('To do: overdue first, then today (with its date), next 7 days, later, and undated last', JSON.stringify(seq)===JSON.stringify(expected), JSON.stringify(seq));
  ok('To do: the Overdue and Today bands are coloured', d.querySelector('#dashTodo .tbl-group.red') && d.querySelector('#dashTodo .tbl-group.today'));
  ok('To do: money to receive from the company is in the list, with the amount', seq.some(x=>/Receive 30% from Julia Tours · 3,000 USD/.test(x)) && seq.some(x=>/Receive 20% from Julia Tours · 2,000 USD/.test(x)));
@@ -51,6 +51,21 @@ const put=async(c,id,o)=>{ await db.collection(c).doc(id).set(o); };
  ok('tapping a row opens its file', $('overlayFileDetail').classList.contains('open') && $('detailClient').textContent==='SE1 · Julia Tours');
  $('overlayFileDetail').classList.remove('open');
 
+ // ---- pending payments and unbooked hotels stay in To do until dealt with, whatever their date ----
+ await put('payments','p5',{fileId:'A',direction:'receive',percent:40,amount:0,currency:'USD',dueDate:iso(40),status:'pending',updatedAt:1});
+ await put('payments','p6',{fileId:'A',direction:'pay',party:'Guide Co',amount:200,currency:'USD',dueDate:'',status:'pending',updatedAt:1});
+ await put('payments','p7',{fileId:'A',direction:'receive',percent:5,amount:0,currency:'USD',dueDate:iso(1),status:'guaranteed',updatedAt:1});
+ const H=(id,name,extra)=>put('bookings',id,Object.assign({fileId:'A',type:'hotel',name,date:iso(6),checkIn:iso(6),checkOut:iso(9),bookBy:'',payBy:'',total:0,paid:0,currency:'',temporary:false,confirmed:false,note:'',updatedAt:1},extra||{}));
+ await H('b2','Nile Palace'); await H('b3','Desert Camp',{temporary:true,bookBy:iso(30)}); await H('b4','Booked Inn',{confirmed:true}); await H('b5','Released Hold',{temporary:true,confirmed:true,bookBy:iso(3)});
+ await sleep(80);
+ const seq2=[...d.querySelectorAll('#dashTodo .tbl-row')].map(r=>cells(r)[3]);
+ ok('To do: a pending payment due beyond two weeks is listed', seq2.includes('Receive 40% from Julia Tours · 4,000 USD'), JSON.stringify(seq2));
+ ok('To do: a pending payment with no date is listed', seq2.includes('Pay to Guide Co · 200 USD'), JSON.stringify(seq2));
+ ok('To do: a guaranteed payment is not', !seq2.some(x=>/Receive 5%/.test(x)));
+ ok('To do: a hotel still to book is listed, even with no deadline', seq2.includes('Book hotel: Nile Palace'), JSON.stringify(seq2));
+ ok('To do: a hotel hold to cancel is listed, even a month away', seq2.includes('Cancel hold: Desert Camp'), JSON.stringify(seq2));
+ ok('To do: booked hotels and cancelled holds are not', !seq2.some(x=>/Booked Inn|Released Hold/.test(x)));
+
  // ---- Arrivals & departures today are separate from the to-do list ----
  await put('files','C',{country:'egypt',fileNo:'SE3',company:'Today Co',pax:6,bookingType:'individual',arrival:iso(0),departure:iso(4),updatedAt:1});
  await T('t9','C','Welcome call',iso(0)); await sleep(60);
@@ -63,7 +78,8 @@ const put=async(c,id,o)=>{ await db.collection(c).doc(id).set(o); };
  for(let i=0;i<30;i++) await T('x'+i,'A','Bulk task '+i,iso(1+(i%6)));
  await sleep(120);
  const rows=d.querySelectorAll('#dashTodo .tbl-row').length, more=$('todoMore');
- ok('a long list shows 25 rows and offers the rest', rows===25 && more && /^\+\d+ more — see Follow-ups$/.test(more.textContent.trim()), rows+' / '+(more&&more.textContent));
+ // 25 rows, plus the 8 payments/hotels that are never cut (p1, p2, p4, p5, p6, b1, b2, b3)
+ ok('a long list shows 25 rows (plus every pending payment and hotel) and offers the rest', rows===25+8 && more && /^\+\d+ more — see Follow-ups$/.test(more.textContent.trim()), rows+' / '+(more&&more.textContent));
  more.dispatchEvent(new w.Event('click',{bubbles:true,cancelable:true})); await sleep(30);
  ok('...the link takes you to Follow-ups', $('view-followups').classList.contains('active'));
  ok('...where everything is listed, the money too', d.querySelectorAll('#fuOpen .tbl-row').length>=39 && [...d.querySelectorAll('#fuOpen .tbl-row')].some(r=>/Receive 30% from Julia Tours/.test(r.textContent)));
