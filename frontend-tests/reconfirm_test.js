@@ -30,6 +30,7 @@ const docs=c=>Object.entries(st[c]||{}).map(([id,x])=>Object.assign({id},x));
 const fileNo=no=>docs('files').find(f=>f.fileNo===no);
 const recon=id=>docs('tasks').filter(t=>t.fileId===id && t.autoReconfirm);
 const pays=id=>docs('payments').filter(p=>p.fileId===id);
+const sheetSet=(tbl,row,f,v)=>{ const el=d.querySelector('#'+tbl+' [data-r="'+row+'"][data-f="'+f+'"]'); el.value=v; el.dispatchEvent(new w.Event('input',{bubbles:true})); el.dispatchEvent(new w.Event('change',{bubbles:true})); };
 const save=async()=>{ $('saveFileBtn').click(); await sleep(300); };
 const openFile=async no=>{ d.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open')); d.querySelector('nav.tabs button[data-view="files"]').click(); click(rowFor('#filesList',no)); await sleep(80); };
 const edit=async no=>{ await openFile(no); $('editFileBtn').click(); await sleep(30); };
@@ -64,7 +65,7 @@ const tick=async(no, on)=>{ await openFile(no); const box=rowFor('#detailTasks',
  ok('link: unticking it on the other one unticks both', recon(nf.id)[0].done===false && recon(lf.id)[0].done===false);
 
  // payments from the company
- await openFile('SE-NEW'); $('addPaymentBtn').click(); set('pyDueDate',iso(7)); set('pyAmount','500'); set('pyCurrency','USD'); $('savePaymentBtn').click(); await sleep(250);
+ await openFile('SE-NEW'); $('addPaymentBtn').click(); sheetSet('payTable',0,'dueDate',iso(7)); sheetSet('payTable',0,'amount','500'); sheetSet('payTable',0,'currency','USD'); $('savePaysBtn').click(); await sleep(250);
  ok('payment: adding one on a linked file adds it to both', pays(nf.id).length===1 && pays(lf.id).length===1 && pays(lf.id)[0].amount===500 && pays(lf.id)[0].dueDate===iso(7) && pays(lf.id)[0].syncKey===pays(nf.id)[0].syncKey && !!pays(nf.id)[0].syncKey, JSON.stringify(docs('payments')));
  await openFile('S-LINK1'); click(tblRows('#detailPayments')[0]); await sleep(40);
  set('pyStatus','paid'); set('pyAmount','600'); $('savePaymentBtn').click(); await sleep(250);
@@ -74,7 +75,7 @@ const tick=async(no, on)=>{ await openFile(no); const box=rowFor('#detailTasks',
  ok('payment: deleting it on one file deletes both', !pays(nf.id).length && !pays(lf.id).length, JSON.stringify(docs('payments')));
 
  // unlinked files are left alone
- await openFile('SE-OLD1'); $('addPaymentBtn').click(); set('pyAmount','100'); $('savePaymentBtn').click(); await sleep(200);
+ await openFile('SE-OLD1'); $('addPaymentBtn').click(); sheetSet('payTable',0,'amount','100'); $('savePaysBtn').click(); await sleep(200);
  ok('payment: on a file with no link it is added only there', pays('old1').length===1 && docs('payments').length===1 && !pays('old1')[0].syncKey);
 
  console.log(bad?`\n${bad} FAILED`:'\nRECONFIRM OK'); process.exit(bad?1:0); })();

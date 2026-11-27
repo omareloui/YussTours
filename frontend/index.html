@@ -205,7 +205,8 @@
   .tbl .bar{ height:6px; border-radius:999px; background:var(--line); overflow:hidden; }
   .tbl .bar-fill{ height:100%; background:var(--gold); border-radius:999px; }
   #overlayFileDetail .sheet{ max-width:980px; }
-  #overlayBulk .sheet{ max-width:1100px; }
+  #overlayBulk .sheet, #overlayStaySheet .sheet, #overlayPaySheet .sheet{ max-width:1100px; }
+  .tbl .c input[type=checkbox].cell-check{ width:16px; height:16px; }
 
   /* sign-in screen (only ever shown in the version that has accounts) */
   #authScreen{ display:none; position:fixed; inset:0; z-index:100; background:var(--band); overflow-y:auto; padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px)); }
@@ -739,12 +740,13 @@
 
     <div class="section-title">Hotels, cruises &amp; services</div>
     <div id="detailBookings"><div class="empty">Nothing added yet</div></div>
-    <button class="add-mini" id="addBookingBtn">+ Add hotel / cruise / service</button>
+    <button class="add-mini" id="addStaysBtn">+ Add hotels / cruises</button>
+    <button class="add-mini" id="addBookingBtn">+ Add service</button>
 
     <div class="section-title">Payments from company</div>
     <div class="field-hint" id="paySummary" style="display:none; margin:-2px 2px 8px;"></div>
     <div id="detailPayments"><div class="empty">No payments recorded</div></div>
-    <button class="add-mini" id="addPaymentBtn">+ Add payment</button>
+    <button class="add-mini" id="addPaymentBtn">+ Add payments</button>
 
     <div class="section-title">Tasks</div>
     <div id="detailTasks"><div class="empty">No tasks yet</div></div>
@@ -768,6 +770,10 @@
     </div>
     <label>Name</label>
     <input type="text" id="bkName" placeholder="e.g. Ramses Hilton, M/S Sara, airport transfer...">
+    <div id="bkCityBlock" style="display:none;">
+      <label id="bkCityLabel">City</label>
+      <input type="text" id="bkCity" list="cityList" placeholder="e.g. Cairo, Luxor, Dubai…" autocomplete="off">
+    </div>
     <div id="bkServiceDateBlock">
       <label>Date</label>
       <input type="date" id="bkDate">
@@ -829,6 +835,35 @@
     <button class="danger-link" id="deletePaymentBtn" style="display:none;">Delete payment</button>
   </div>
 </div>
+
+<!-- ============ ADD MANY HOTELS / CRUISES (spreadsheet-style) ============ -->
+<div class="overlay" id="overlayStaySheet">
+  <div class="sheet">
+    <div class="sheet-head"><h2>Add hotels / cruises</h2><button class="close-btn" data-close>×</button></div>
+    <div class="field-hint" id="stayHint" style="margin:0 0 8px;"></div>
+    <div id="stayTable"></div>
+    <div style="display:flex; gap:8px; align-items:center; margin:6px 0; flex-wrap:wrap;">
+      <button class="mini-btn" id="stayAddRowsBtn" type="button">+ 3 rows</button>
+      <div class="field-hint" id="staySummary" style="margin:0;"></div>
+    </div>
+    <button class="primary-btn" id="saveStaysBtn">Save all</button>
+  </div>
+</div>
+
+<!-- ============ ADD MANY PAYMENTS (spreadsheet-style) ============ -->
+<div class="overlay" id="overlayPaySheet">
+  <div class="sheet">
+    <div class="sheet-head"><h2>Payments from company</h2><button class="close-btn" data-close>×</button></div>
+    <div class="field-hint" id="payHint" style="margin:0 0 8px;"></div>
+    <div id="payTable"></div>
+    <div style="display:flex; gap:8px; align-items:center; margin:6px 0; flex-wrap:wrap;">
+      <button class="mini-btn" id="payAddRowsBtn" type="button">+ 3 rows</button>
+      <div class="field-hint" id="paySheetSummary" style="margin:0;"></div>
+    </div>
+    <button class="primary-btn" id="savePaysBtn">Save all payments</button>
+  </div>
+</div>
+<datalist id="cityList"></datalist>
 
 <!-- ============ TASK FORM SHEET ============ -->
 <div class="overlay" id="overlayTaskForm">
@@ -1407,7 +1442,7 @@
         const bk = bookings.filter(b=>b.fileId===f.id);
         const bkTxt = bk.map(b=>{
           const balance = (Number(b.total)||0)-(Number(b.paid)||0);
-          const parts = [typeLabel(b.type)+': '+(b.name||'')];
+          const parts = [typeLabel(b.type)+': '+(b.name||'')+(b.city?' ('+b.city+')':'')];
           if(isStayType(b.type)){ if(stayIn(b)) parts.push('check-in '+stayIn(b)); if(stayOut(b)) parts.push('check-out '+stayOut(b)); }
           else if(b.date) parts.push('date '+b.date);
           if(b.bookBy) parts.push(deadlineLabel(b).toLowerCase()+' '+b.bookBy+(b.confirmed?' (done)':''));
@@ -2309,7 +2344,7 @@
       if(f.arrFlightNo || f.arrFlightTime) lines.push('Arrival flight: ' + [f.arrFlightNo, f.arrFlightTime].filter(Boolean).join(' '));
       if(f.depFlightNo || f.depFlightTime) lines.push('Departure flight: ' + [f.depFlightNo, f.depFlightTime].filter(Boolean).join(' '));
     }
-    bk.forEach(b=> lines.push(typeLabel(b.type) + ': ' + (b.name||'') + (bookingWhen(b) ? ' (' + bookingWhen(b) + ')' : '')));
+    bk.forEach(b=> lines.push(typeLabel(b.type) + ': ' + (b.name||'') + (b.city ? ' (' + b.city + ')' : '') + (bookingWhen(b) ? ' (' + bookingWhen(b) + ')' : '')));
     if(f.hasTA) lines.push('TA traveling: ' + (f.taName || 'Yes'));
     if(f.guestContact) lines.push('Guest contact: ' + f.guestContact);
     if(f.companyPhone || f.companyEmail) lines.push('Company contact: ' + [f.companyPhone, f.companyEmail].filter(Boolean).join(' / '));
@@ -2407,7 +2442,7 @@
       html += `<div class="psection">Hotels / cruises / services</div>`;
       bk.forEach(b=>{
         const balance = (Number(b.total)||0)-(Number(b.paid)||0);
-        html += `<div class="pline">${typeIcon(b.type)} <b>${esc(b.name)}</b> — ${bookingWhen(b)||'no date'}${(b.total||b.paid)?` — paid ${b.paid||0}/${b.total||0} ${esc(b.currency||'')}${balance>0?' (owes '+balance+')':''}`:''}</div>`;
+        html += `<div class="pline">${typeIcon(b.type)} <b>${esc(b.name)}</b>${b.city ? ' ('+esc(b.city)+')' : ''} — ${bookingWhen(b)||'no date'}${(b.total||b.paid)?` — paid ${b.paid||0}/${b.total||0} ${esc(b.currency||'')}${balance>0?' (owes '+balance+')':''}`:''}</div>`;
       });
     }
     if(py.length){
@@ -2660,7 +2695,7 @@
         attrs: 'data-edit-bk="' + esc(b.id) + '"',
         cls: overdueAny ? 'red' : ((isDup || outOfRange) ? 'yellow' : ''),
         cells: [
-          typeIcon(b.type) + ' <b>' + esc(b.name || typeLabel(b.type)) + '</b>',
+          typeIcon(b.type) + ' <b>' + esc(b.name || typeLabel(b.type)) + '</b>' + (b.city ? ' <span class="dim">· ' + esc(b.city) + '</span>' : ''),
           esc(shortDate(stay ? stayIn(b) : b.date)),
           esc(stay ? shortDate(stayOut(b)) : ''),
           nights,
@@ -2753,7 +2788,6 @@
   }
 
   $('addBookingBtn').addEventListener('click', ()=> openBookingForm(null));
-  $('addPaymentBtn').addEventListener('click', ()=> openPaymentForm(null));
 
   /* ---------------- BOOKING FORM ---------------- */
   const bkType = () => getSeg(document.querySelector('#overlayBookingForm .seg:has(.seg-btype)')) || 'hotel';
@@ -2774,10 +2808,20 @@
     return b.date ? fmt(b.date) : '';
   }
 
+  // Cruises are an Egypt thing: offered when the file's office or one of its countries is Egypt.
+  const fileHasEgypt = f => !!f && (f.country === 'egypt' || (f.destinations || []).some(d=>d.code === 'egypt'));
+  function refreshCityList(){
+    const seen = new Map();
+    ['Cairo','Giza','Luxor','Aswan','Hurghada','Sharm El Sheikh','Alexandria','Marsa Alam','Abu Simbel','Dubai','Abu Dhabi','Sharjah'].concat(bookings.map(b=>b.city || ''))
+      .forEach(c=>{ c = String(c).trim(); if(c && !seen.has(c.toLowerCase())) seen.set(c.toLowerCase(), c); });
+    $('cityList').innerHTML = [...seen.values()].map(c=>'<option value="' + esc(c) + '"></option>').join('');
+  }
   function syncBkLabels(){
     const t = bkType(), stay = isStayType(t);
     $('bkServiceDateBlock').style.display = stay ? 'none' : 'block';
     $('bkStayDatesBlock').style.display = stay ? 'block' : 'none';
+    $('bkCityBlock').style.display = stay ? 'block' : 'none';
+    $('bkCityLabel').textContent = t === 'hotel' ? 'City' : 'City / route (optional)';
     $('bkBookByLabel').textContent = deadlineLabel({type:t, temporary:$('bkTemporary').checked});
   }
   function onBkTypeChange(){
@@ -2837,10 +2881,14 @@
   function openBookingForm(id){
     editingBookingId = id;
     const b = id ? bookings.find(x=>x.id===id) : null;
-    setSeg(document.querySelector('#overlayBookingForm .seg:has(.seg-btype)'), (b && b.type) || 'hotel');
+    const curFile = files.find(x=>x.id===currentDetailFileId);
+    document.querySelector('#overlayBookingForm .seg-btype[data-val="cruise"]').style.display = (fileHasEgypt(curFile) || (b && b.type === 'cruise')) ? '' : 'none';
+    setSeg(document.querySelector('#overlayBookingForm .seg:has(.seg-btype)'), (b && b.type) || (id ? 'hotel' : 'service'));
     onBkTypeChange();
     const isStay = !!b && isStayType(b.type);
+    refreshCityList();
     $('bkName').value = b ? (b.name||'') : '';
+    $('bkCity').value = b ? (b.city||'') : '';
     $('bkDate').value = (b && !isStay) ? (b.date||'') : '';
     $('bkCheckIn').value = isStay ? stayIn(b) : '';
     $('bkCheckOut').value = isStay ? stayOut(b) : '';
@@ -2866,10 +2914,13 @@
     const checkIn = stay ? $('bkCheckIn').value : '';
     const checkOut = stay ? $('bkCheckOut').value : '';
     if(stay && checkIn && checkOut && checkOut < checkIn){ showToast('Check-out must be the same day as check-in, or later.'); return; }
+    const city = stay ? $('bkCity').value.trim() : '';
+    if(type === 'hotel' && !city){ showToast('Add the city of the hotel'); return; }
     const data = {
       fileId: currentDetailFileId,
       type,
       name,
+      city,
       date: stay ? checkIn : $('bkDate').value,      // `date` stays the booking's main date (the check-in, for stays)
       checkIn,
       checkOut,
@@ -3007,6 +3058,269 @@
     closeOverlay('overlayPaymentForm');
     renderDetail();
   });
+
+  /* ---------------- SPREADSHEET-STYLE ENTRY (several hotels / payments at once) ----------------
+     Type row by row, Enter goes down a row, a spare row is always kept at the bottom, and rows copied
+     from Excel / Google Sheets can be pasted into any cell (they fill from that cell rightwards). */
+  function rowSheet(cfg){
+    // cfg.fields: [{f, h, w, min, kind:'text'|'date'|'num'|'select'|'check', ph, opts(r) -> [[value,label]], attrs(r) -> ''}]
+    const sh = {rows:[]};
+    const FIELDS = cfg.fields.map(x=>x.f);
+    const COLS = [{h:'', w:'30px', min:30, cls:'s'}].concat(cfg.fields.map(x=>({h:x.h, w:x.w, min:x.min}))).concat([{h:'', w:'minmax(150px,1fr)', min:150}]);
+    const table = () => $(cfg.table);
+    const isEmpty = r => cfg.fields.every(x=> x.kind === 'check' || x.kind === 'select' ? true : !String(r[x.f] == null ? '' : r[x.f]).trim());
+    const ensure = n => { while(sh.rows.length < n) sh.rows.push(cfg.blank()); };
+    function cell(r, i, x){
+      const a = 'data-r="' + i + '" data-f="' + x.f + '"' + (x.attrs ? ' ' + x.attrs(r) : '');
+      const bad = r.err && r.err[x.f] ? ' class="bad"' : '';
+      if(x.kind === 'select') return '<select ' + a + bad + '>' + x.opts(r).map(([v,l])=>'<option value="' + esc(v) + '"' + (String(r[x.f]) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>';
+      if(x.kind === 'check') return '<input type="checkbox" ' + a + (r[x.f] ? ' checked' : '') + '>';
+      const type = x.kind === 'date' ? 'date' : 'text';
+      const val = x.kind === 'date' ? isoOnly(r[x.f]) : (r[x.f] == null ? '' : r[x.f]);
+      return '<input type="' + type + '" ' + a + ' value="' + esc(val) + '"' + bad + ' autocomplete="off"' + (x.kind === 'num' ? ' inputmode="decimal"' : '') + (x.ph ? ' placeholder="' + esc(x.ph) + '"' : '') + '>';
+    }
+    function render(){
+      const old = table().querySelector('.tbl'), left = old ? old.scrollLeft : 0;
+      table().innerHTML = tableHtml(COLS, sh.rows.map((r, i)=>({
+        cells: ['<button class="rowx" type="button" data-del="' + i + '" title="Remove this row">✕</button>'].concat(cfg.fields.map(x=>cell(r, i, x))).concat([esc(r.msg || '')]),
+        cellCls: COLS.map((c, k)=> k === COLS.length - 1 ? 'msg' : null)
+      })));
+      const neu = table().querySelector('.tbl'); if(neu) neu.scrollLeft = left;
+      summary();
+    }
+    function summary(){ if(cfg.summary) $(cfg.summaryEl).textContent = cfg.summary(sh.rows.filter(r=>!isEmpty(r))); }
+    function validate(final){
+      sh.rows.forEach(r=>{
+        r.msg = ''; r.err = {}; r.parsed = null;
+        if(isEmpty(r)) return;
+        const problems = [];
+        const parsed = cfg.validate(r, problems, final);
+        r.msg = problems.join(' · ');
+        if(!problems.length) r.parsed = parsed;
+      });
+    }
+    function paint(){
+      const trs = table().querySelectorAll('.tbl-row');
+      sh.rows.forEach((r, i)=>{
+        const tr = trs[i]; if(!tr) return;
+        FIELDS.forEach(f=>{ const el = tr.querySelector('[data-f="' + f + '"]'); if(el) el.classList.toggle('bad', !!(r.err && r.err[f])); });
+        const m = tr.querySelector('.c.msg'); if(m) m.textContent = r.msg || '';
+      });
+      summary();
+    }
+    function focus(i, f){ const el = table().querySelector('[data-r="' + i + '"][data-f="' + f + '"]'); if(el){ el.focus(); if(el.select) try{ el.select(); }catch(_){} } }
+    function onEdit(e){
+      const el = e.target;
+      if(!el.dataset || !el.dataset.f) return;
+      const i = +el.dataset.r, f = el.dataset.f, r = sh.rows[i];
+      if(!r) return;
+      const wasEmpty = isEmpty(r);
+      r[f] = el.type === 'checkbox' ? el.checked : el.value;
+      if(cfg.onEdit) cfg.onEdit(r, f, el.closest('.tbl-row'));
+      if(wasEmpty && !isEmpty(r) && i === sh.rows.length - 1){       // typing into the last row: keep a spare one below
+        const pos = el.type === 'text' ? el.selectionStart : null;
+        sh.rows.push(cfg.blank()); render();
+        const again = table().querySelector('[data-r="' + i + '"][data-f="' + f + '"]');
+        if(again){ again.focus(); if(pos != null) try{ again.setSelectionRange(pos, pos); }catch(_){} }
+      }
+      summary();
+    }
+    const t = table();
+    t.addEventListener('input', onEdit);
+    t.addEventListener('change', onEdit);
+    t.addEventListener('focusout', ()=>{ validate(false); paint(); });
+    t.addEventListener('keydown', e=>{
+      const el = e.target;
+      if(e.key !== 'Enter' || !el.dataset || !el.dataset.f || el.tagName === 'SELECT') return;
+      e.preventDefault();
+      const i = +el.dataset.r;
+      if(i + 1 >= sh.rows.length){ sh.rows.push(cfg.blank()); render(); }
+      focus(i + 1, el.dataset.f);
+    });
+    t.addEventListener('click', e=>{
+      const del = e.target.closest && e.target.closest('[data-del]');
+      if(!del) return;
+      sh.rows.splice(+del.dataset.del, 1); ensure(2); render();
+    });
+    t.addEventListener('paste', e=>{
+      const el = e.target;
+      if(!el.dataset || !el.dataset.f) return;
+      const txt = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/[\r\n]+$/, '');
+      if(!/[\t\r\n]/.test(txt)) return;                      // a single value: the browser pastes it normally
+      e.preventDefault();
+      const startRow = +el.dataset.r, startCol = FIELDS.indexOf(el.dataset.f);
+      txt.replace(/\r/g, '').split('\n').forEach((line, k)=>{
+        ensure(startRow + k + 1);
+        const r = sh.rows[startRow + k];
+        line.split('\t').forEach((raw, j)=>{
+          const x = cfg.fields[startCol + j]; if(!x) return;
+          const v = raw.trim();
+          if(x.kind === 'date'){ const iso = parseBulkDate(v); r[x.f] = iso === null ? v : iso; }
+          else if(x.kind === 'check') r[x.f] = /^(y|yes|x|1|true|✓|ok|booked|si|sí)$/i.test(v);
+          else if(x.kind === 'select'){
+            const hit = x.opts(r).find(([val, lab])=> val && (String(val).toLowerCase() === v.toLowerCase() || String(lab).toLowerCase().replace(/[^a-z]/g,'') === v.toLowerCase().replace(/[^a-z]/g,'')));
+            if(hit) r[x.f] = hit[0];
+          }
+          else r[x.f] = v;
+          if(cfg.onEdit) cfg.onEdit(r, x.f, null);
+        });
+      });
+      if(!isEmpty(sh.rows[sh.rows.length - 1])) sh.rows.push(cfg.blank());
+      validate(false); render(); paint();
+    });
+    sh.open = n => { sh.rows = []; ensure(n || 4); render(); };
+    sh.addRows = n => { ensure(sh.rows.length + n); render(); };
+    // Saves every good row with cfg.save(row); rows with problems stay in the table, marked.
+    sh.saveAll = async (btn, done) => {
+      if(sh.busy) return;
+      validate(true);
+      const filled = sh.rows.filter(r=>!isEmpty(r));
+      if(!filled.length){ showToast('Nothing to save yet'); return; }
+      const good = filled.filter(r=>r.parsed);
+      if(!good.length){ paint(); showToast('Fix the rows marked in red'); return; }
+      sh.busy = true; btn.disabled = true;
+      let saved = 0, err = null;
+      try{ for(const r of good){ await cfg.save(r); r.saved = true; saved++; } }
+      catch(e){ err = e; }
+      finally{ sh.busy = false; btn.disabled = false; }
+      sh.rows = sh.rows.filter(r=>!r.saved);
+      const left = sh.rows.filter(r=>!isEmpty(r)).length;
+      done(saved, left, err);
+      if(left){ ensure(left + 1); validate(true); render(); paint(); }
+    };
+    return sh;
+  }
+
+  // ---- several hotels / cruises at once ----
+  const stayFile = () => files.find(x=>x.id===currentDetailFileId) || {};
+  const staySheet = rowSheet({
+    table:'stayTable', summaryEl:'staySummary',
+    fields:[
+      {f:'type', h:'Type', w:'96px', min:96, kind:'select', opts:()=> fileHasEgypt(stayFile()) ? [['','Choose…'],['hotel','🏨 Hotel'],['cruise','🚢 Cruise']] : [['hotel','🏨 Hotel']]},
+      {f:'name', h:'Name', w:'minmax(150px,1.4fr)', min:150, kind:'text', ph:'Ramses Hilton / M/S Sara'},
+      {f:'city', h:'City', w:'minmax(110px,1fr)', min:110, kind:'text', ph:'Cairo', attrs:()=> 'list="cityList"'},
+      {f:'checkIn', h:'Check-in', w:'132px', min:132, kind:'date', attrs:()=>{ const f = stayFile(); return (f.arrival ? 'min="' + f.arrival + '" ' : '') + (f.departure ? 'max="' + f.departure + '"' : ''); }},
+      {f:'checkOut', h:'Check-out', w:'132px', min:132, kind:'date', attrs:r=>{ const f = stayFile(), lo = isoOnly(r.checkIn) || f.arrival; return (lo ? 'min="' + lo + '" ' : '') + (f.departure ? 'max="' + f.departure + '"' : ''); }},
+      {f:'bookBy', h:'Deadline', w:'132px', min:132, kind:'date'},
+      {f:'payBy', h:'Pay by', w:'132px', min:132, kind:'date'},
+      {f:'total', h:'Total', w:'84px', min:84, kind:'num'},
+      {f:'paid', h:'Paid', w:'84px', min:84, kind:'num'},
+      {f:'currency', h:'Cur', w:'60px', min:60, kind:'text', ph:'EGP'},
+      {f:'confirmed', h:'Booked', w:'54px', min:54, kind:'check'},
+      {f:'note', h:'Note', w:'minmax(130px,1fr)', min:130, kind:'text'}
+    ],
+    blank:()=>({type: fileHasEgypt(stayFile()) ? '' : 'hotel', name:'', city:'', checkIn:'', checkOut:'', bookBy:'', payBy:'', total:'', paid:'', currency:'', confirmed:false, note:''}),
+    onEdit:(r, f, tr)=>{
+      if(f === 'checkIn' && tr){ const co = tr.querySelector('[data-f="checkOut"]'); if(co) co.min = isoOnly(r.checkIn) || stayFile().arrival || ''; }
+    },
+    validate:(r, problems)=>{
+      const out = {};
+      const egypt = fileHasEgypt(stayFile());
+      if(egypt && r.type !== 'hotel' && r.type !== 'cruise'){ problems.push('Choose hotel or cruise'); r.err.type = true; }
+      out.type = r.type === 'cruise' && egypt ? 'cruise' : 'hotel';
+      if(!r.name.trim()){ problems.push('Name missing'); r.err.name = true; }
+      if(out.type === 'hotel' && !r.city.trim()){ problems.push('City missing'); r.err.city = true; }
+      ['checkIn','checkOut','bookBy','payBy'].forEach(k=>{
+        const v = parseBulkDate(r[k]);
+        if(v === null){ problems.push('“' + r[k] + '” is not a date I can read'); r.err[k] = true; }
+        out[k] = v || '';
+      });
+      if(out.checkIn && out.checkOut && out.checkOut < out.checkIn){ problems.push('Check-out before check-in'); r.err.checkOut = true; }
+      ['total','paid'].forEach(k=>{
+        const v = parseBulkNumber(r[k]);
+        if(v === null || v < 0){ problems.push(k === 'total' ? 'Total is not a number' : 'Paid is not a number'); r.err[k] = true; }
+        out[k] = v || 0;
+      });
+      return out;
+    },
+    summary: rows => rows.length ? rows.length + ' row' + (rows.length === 1 ? '' : 's') + ' filled' : '',
+    save: async r => {
+      const p = r.parsed;
+      await saveDoc('bookings', null, {
+        fileId: currentDetailFileId, type: p.type, name: r.name.trim(), city: r.city.trim(),
+        date: p.checkIn, checkIn: p.checkIn, checkOut: p.checkOut, bookBy: p.bookBy, payBy: p.payBy,
+        total: p.total, paid: p.paid, currency: r.currency.trim(), temporary: false, confirmed: !!r.confirmed,
+        note: r.note.trim(), updatedAt: Date.now()
+      });
+    }
+  });
+  $('addStaysBtn').addEventListener('click', ()=>{
+    const f = stayFile();
+    refreshCityList();
+    $('stayHint').textContent = (fileHasEgypt(f) ? 'Pick Hotel or Cruise on each line. ' : '') + 'Every hotel needs its city. Type line by line (Enter goes down), or paste rows copied from Excel into any cell — columns in the order shown. ' + (f.arrival && f.departure ? 'This file runs ' + fmtDate(f.arrival) + ' → ' + fmtDate(f.departure) + '.' : '');
+    staySheet.open(4);
+    openOverlay('overlayStaySheet');
+  });
+  $('stayAddRowsBtn').addEventListener('click', ()=> staySheet.addRows(3));
+  $('saveStaysBtn').addEventListener('click', ()=> staySheet.saveAll($('saveStaysBtn'), (saved, left, err)=>{
+    if(!left){ closeOverlay('overlayStaySheet'); showToast('Added ' + saved + ' booking' + (saved === 1 ? '' : 's') + '.'); }
+    else showToast(err ? 'Saved ' + saved + ' · stopped: ' + err.message : 'Saved ' + saved + ' · ' + left + ' row' + (left === 1 ? '' : 's') + ' need attention.');
+    render(); renderDetail();
+  }));
+
+  // ---- several payments from the company at once (each one is mirrored on a linked file) ----
+  const paySheet = rowSheet({
+    table:'payTable', summaryEl:'paySheetSummary',
+    fields:[
+      {f:'dueDate', h:'Payment date', w:'136px', min:136, kind:'date'},
+      {f:'percent', h:'% of file', w:'74px', min:74, kind:'num', ph:'30'},
+      {f:'amount', h:'Amount', w:'100px', min:100, kind:'num'},
+      {f:'currency', h:'Cur', w:'64px', min:64, kind:'text'},
+      {f:'status', h:'Status', w:'112px', min:112, kind:'select', opts:()=>[['pending','Pending'],['paid','Paid'],['guaranteed','Guaranteed']]},
+      {f:'note', h:'Note', w:'minmax(150px,1.5fr)', min:150, kind:'text'}
+    ],
+    blank:()=>({dueDate:'', percent:'', amount:'', currency:'', status:'pending', note:''}),
+    onEdit:(r, f, tr)=>{
+      const t = Number(stayFile().invoiceTotal) || 0;
+      if(!t || (f !== 'percent' && f !== 'amount')) return;
+      const n = parseBulkNumber(r[f]);
+      const other = f === 'percent' ? 'amount' : 'percent';
+      r[other] = (n === '' || n === null) ? '' : String(f === 'percent' ? round2(t * n / 100) : round2(n / t * 100));
+      if(tr){ const el = tr.querySelector('[data-f="' + other + '"]'); if(el) el.value = r[other]; }
+    },
+    validate:(r, problems)=>{
+      const dueDate = parseBulkDate(r.dueDate);
+      if(dueDate === null){ problems.push('“' + r.dueDate + '” is not a date I can read'); r.err.dueDate = true; }
+      const percent = parseBulkNumber(r.percent), amount = parseBulkNumber(r.amount);
+      if(percent === null || (percent !== '' && (percent < 0 || percent > 100))){ problems.push('% must be between 0 and 100'); r.err.percent = true; }
+      if(amount === null || (amount !== '' && amount < 0)){ problems.push('Amount is not a number'); r.err.amount = true; }
+      if(percent === '' && !amount){ problems.push('Enter a % or an amount'); r.err.percent = r.err.amount = true; }
+      return {dueDate: dueDate || '', percent: percent === '' ? null : percent, amount: amount || 0};
+    },
+    summary: rows => {
+      const existing = payments.filter(p=>p.fileId===currentDetailFileId && p.direction !== 'pay').reduce((s,p)=> s + paymentPercent(p), 0);
+      const t = Number(stayFile().invoiceTotal) || 0;
+      const added = rows.reduce((s,r)=>{ const pc = parseBulkNumber(r.percent), am = parseBulkNumber(r.amount); return s + (typeof pc === 'number' ? pc : (t > 0 && typeof am === 'number' ? am / t * 100 : 0)); }, 0);
+      const tot = round2(existing + added);
+      return (existing || added) ? 'Scheduled with these: ' + tot + '% of the file' + (tot > 100 ? ' ⚠ over 100% by ' + round2(tot - 100) + '%' : ' · ' + round2(100 - tot) + '% left') : '';
+    },
+    save: async r => {
+      const f = stayFile(), p = r.parsed;
+      const data = {
+        fileId: currentDetailFileId, direction: 'receive', party: '',
+        syncKey: f.linkedFileId ? genId() : '',
+        percent: p.percent, amount: p.amount,
+        currency: r.currency.trim() || f.invoiceCurrency || '',
+        dueDate: p.dueDate, status: r.status || 'pending', note: r.note.trim(), updatedAt: Date.now()
+      };
+      await saveDoc('payments', null, data);
+      if(await mirrorPayment(data)) paySheet.mirrored = true;
+    }
+  });
+  $('addPaymentBtn').addEventListener('click', ()=>{
+    const f = stayFile(), total = Number(f.invoiceTotal) || 0;
+    $('payHint').textContent = (total > 0 ? (f.company || 'This file') + ' · invoice total ' + total.toLocaleString() + ' ' + (f.invoiceCurrency || '') + '. Type a % and the amount is worked out (or the other way round). '
+      : "Set the file's Invoice total (edit the file) to have amounts worked out from the percentage. ") + 'One line per payment date; Enter goes down a line; rows copied from Excel can be pasted.' + (f.linkedFileId ? ' These are added to the linked file too.' : '');
+    paySheet.open(3);
+    openOverlay('overlayPaySheet');
+  });
+  $('payAddRowsBtn').addEventListener('click', ()=> paySheet.addRows(3));
+  $('savePaysBtn').addEventListener('click', ()=>{ paySheet.mirrored = false; paySheet.saveAll($('savePaysBtn'), (saved, left, err)=>{
+    const also = paySheet.mirrored ? ' (and on the linked file)' : '';
+    if(!left){ closeOverlay('overlayPaySheet'); showToast('Added ' + saved + ' payment' + (saved === 1 ? '' : 's') + also + '.'); }
+    else showToast(err ? 'Saved ' + saved + ' · stopped: ' + err.message : 'Saved ' + saved + also + ' · ' + left + ' row' + (left === 1 ? '' : 's') + ' need attention.');
+    render(); renderDetail();
+  }); });
 
   /* ---------------- TASKS (logged into history when completed) ---------------- */
   function openTaskForm(id){
@@ -3267,7 +3581,7 @@
     const fBookings = bookings.filter(b=>b.fileId===f.id);
     const fTasks = tasks.filter(t=>t.fileId===f.id);
     const fPayments = payments.filter(p=>p.fileId===f.id);
-    const bkText = fBookings.map(b=> [b.name, b.note].filter(Boolean).join(' ')).join(' ');
+    const bkText = fBookings.map(b=> [b.name, b.city, b.note].filter(Boolean).join(' ')).join(' ');
     const tkText = fTasks.map(t=> [t.title, t.note].filter(Boolean).join(' ')).join(' ');
     const hsText = history.filter(h=>h.fileId===f.id).map(h=>h.text).join(' ');
     const pyText = fPayments.map(p=> [p.party, p.note].filter(Boolean).join(' ')).join(' ');

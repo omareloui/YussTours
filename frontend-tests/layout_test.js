@@ -22,7 +22,10 @@ const heads=sel=>{const h=d.querySelector(sel+' .tbl-head'); return h?cells(h):n
 const rowFor=(sel,txt)=>tblRows(sel).find(r=>cells(r).some(c=>c.includes(txt)));
 // These checks are about layout, so the automatic "Reconfirmation sent" task (see reconfirm_test.js) is taken out of the way.
 const dropReconfirm=async()=>{ for(const [id,t] of Object.entries(db._st.tasks||{})) if(t.autoReconfirm) await db.collection('tasks').doc(id).delete(); await sleep(30); };
-const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overlayBookingForm .seg-btype[data-val="'+(o.type||'hotel')+'"]').click(); set('bkName',o.name);
+// a cell of the spreadsheet-style entry tables (payments, hotels)
+const sheetSet=(tbl,row,f,v)=>{ const el=d.querySelector('#'+tbl+' [data-r="'+row+'"][data-f="'+f+'"]'); if(el.type==='checkbox') el.checked=v; else el.value=v; el.dispatchEvent(new w.Event('input',{bubbles:true})); el.dispatchEvent(new w.Event('change',{bubbles:true})); };
+const sheetGet=(tbl,row,f)=>d.querySelector('#'+tbl+' [data-r="'+row+'"][data-f="'+f+'"]').value;
+const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overlayBookingForm .seg-btype[data-val="'+(o.type||'hotel')+'"]').click(); set('bkName',o.name); if((o.type||'hotel')==='hotel') set('bkCity',o.city||'Cairo');
   if(o.in) set('bkCheckIn',o.in); if(o.out) set('bkCheckOut',o.out); if(o.date) set('bkDate',o.date); if(o.deadline) set('bkBookBy',o.deadline); $('saveBookingBtn').click(); await sleep(100); };
 
 (async()=>{ await sleep(300);
@@ -36,7 +39,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  await addBooking({type:'service', name:'Airport transfer', date:iso(11)});
  $('addTaskBtn').click(); set('tkTitle','Report to Hurghada office'); set('tkDueDate',iso(3)); $('saveTaskBtn').click(); await sleep(100);
  $('addTaskBtn').click(); set('tkTitle','Old task'); set('tkDueDate',iso(-2)); $('saveTaskBtn').click(); await sleep(100);
- $('addPaymentBtn').click(); set('pyDueDate',iso(4)); set('pyPercent','30'); $('savePaymentBtn').click(); await sleep(100);
+ $('addPaymentBtn').click(); sheetSet('payTable',0,'dueDate',iso(4)); sheetSet('payTable',0,'percent','30'); $('savePaysBtn').click(); await sleep(150);
  const fileId = d.querySelector('#filesList [data-open]').getAttribute('data-open');
 
  // ================= 1. FILES LIST: one spreadsheet line per file =================
@@ -139,10 +142,10 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
 
  // ================= 6. earlier features still work through the new screens =================
  $('editFileBtn').click(); ok('6: Airport sign still on group files', $('airportSignRow').style.display==='flex'); $('overlayFileForm').classList.remove('open');
- $('addBookingBtn').click(); set('bkName','Bad'); set('bkCheckIn',iso(14)); set('bkCheckOut',iso(12)); $('saveBookingBtn').click(); await sleep(80);
+ $('addBookingBtn').click(); click(d.querySelector('#overlayBookingForm .seg-btype[data-val="hotel"]')); set('bkName','Bad'); set('bkCity','Cairo'); set('bkCheckIn',iso(14)); set('bkCheckOut',iso(12)); $('saveBookingBtn').click(); await sleep(80);
  ok('6: check-out before check-in is still refused', /Check-out must be/.test(toast())); $('overlayBookingForm').classList.remove('open');
- $('addPaymentBtn').click(); set('pyDueDate',iso(6)); set('pyAmount','2000');
- ok('6: payment amount still works out the %', $('pyPercent').value==='20'); $('overlayPaymentForm').classList.remove('open');
+ $('addPaymentBtn').click(); sheetSet('payTable',0,'dueDate',iso(6)); sheetSet('payTable',0,'amount','2000');
+ ok('6: payment amount still works out the %', sheetGet('payTable',0,'percent')==='20', sheetGet('payTable',0,'percent')); $('overlayPaySheet').classList.remove('open');
  $('overlayFileDetail').classList.remove('open');
  $('fabBtn').click(); set('fFileNo','S-261126');
  ok('6: file-number rules still pick the country', d.querySelector('#overlayFileForm .seg-country.active').dataset.val==='dubai'); $('overlayFileForm').classList.remove('open');
