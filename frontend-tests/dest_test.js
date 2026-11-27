@@ -128,7 +128,7 @@ const closeAll=()=>d.querySelectorAll('.overlay.open').forEach(o=>o.classList.re
  // the task follows the arrival date, but never overrides a date you typed on it
  await edit('SE200'); leg('jordan', iso(45), iso(47)); await save();
  ok('D: change the arrival and the open task moves with it', autoTasks(f.id)[0].dueDate===iso(45) && autoTasks(f.id)[0].autoDue===iso(45), autoTasks(f.id)[0].dueDate);
- await openFile('SE200'); click(d.querySelector('#detailTasks .tbl-row')); await sleep(40);
+ await openFile('SE200'); click(rowFor('#detailTasks','Contact guest')); await sleep(40);
  set('tkDueDate', iso(43)); $('saveTaskBtn').click(); await sleep(100);
  await edit('SE200'); leg('jordan', iso(46), iso(47)); await save();
  ok('D: ...but a date you typed on the task yourself is left alone', autoTasks(f.id)[0].dueDate===iso(43), autoTasks(f.id)[0].dueDate);
@@ -136,7 +136,7 @@ const closeAll=()=>d.querySelectorAll('.overlay.open').forEach(o=>o.classList.re
 
  // done task stays when the country is removed
  await openFile('SE200');
- const box=d.querySelector('#detailTasks input[type=checkbox]'); box.checked=true; click(box); box.dispatchEvent(new w.Event('change',{bubbles:true})); await sleep(120);
+ const box=rowFor('#detailTasks','Contact guest').querySelector('input[type=checkbox]'); box.checked=true; click(box); box.dispatchEvent(new w.Event('change',{bubbles:true})); await sleep(120);
  ok('D: the task shows its country in the file', /Contact guest/.test($('detailTasks').textContent) && /Jordan/.test($('detailTasks').textContent));
  $('editFileBtn').click(); chip('jordan'); await save();
  ok('D: a finished task is kept even if the country is removed', autoTasks(f.id).length===1 && autoTasks(f.id)[0].done===true);

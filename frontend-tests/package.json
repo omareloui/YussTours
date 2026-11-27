@@ -4,7 +4,7 @@
   "description": "Tests for the web app (frontend/index.html) in a simulated browser",
   "engines": { "node": ">=20" },
   "scripts": {
-    "test": "node layout_test.js && node overview_test.js && node bulk_test.js && node dest_test.js && node backfill_test.js",
+    "test": "node layout_test.js && node overview_test.js && node bulk_test.js && node dest_test.js && node backfill_test.js && node reconfirm_test.js",
     "test:e2e": "bash run_e2e.sh"
   },
   "devDependencies": { "jsdom": "^30.1.3" }

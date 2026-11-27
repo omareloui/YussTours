@@ -612,7 +612,7 @@
     <datalist id="linkFileList"></datalist>
     <div class="field-hint" id="linkHint"></div>
     <div class="checkrow" id="linkSyncRow" style="display:none;"><input type="checkbox" id="fLinkSync" checked><span>Edit both files at once</span></div>
-    <div class="field-hint" id="linkSyncHint" style="display:none;">Saving here also updates the linked file's company, nationality, guests, guest list, travel-agent info, handled-by and destinations. Each file keeps its own file number, dates, flights, contact number, invoice, payments, bookings and deadlines.</div>
+    <div class="field-hint" id="linkSyncHint" style="display:none;">Saving here also updates the linked file's company, nationality, guests, guest list, travel-agent info, handled-by and destinations. Each file keeps its own file number, dates, flights, contact number, invoice, bookings and deadlines. Payments from the company and the "Reconfirmation sent" task are always mirrored between linked files.</div>
 
     <div id="arrDepBlock">
       <div class="row2">
@@ -1070,10 +1070,13 @@
     subscribe('tasks', d => { tasks = d; render(); });
     subscribe('history', d => { history = d; render(); });
   }
+  // Which collections have arrived at least once (one-time fixes wait until everything is here).
+  const loadedColls = new Set();
+  const allDataLoaded = () => ['files','bookings','payments','tasks','history'].every(c=>loadedColls.has(c));
   function subscribe(coll, cb){
     try{
       db.collection(coll).onSnapshot(
-        snap => cb(snap.docs.map(d => Object.assign({id:d.id}, d.data()))),
+        snap => { loadedColls.add(coll); cb(snap.docs.map(d => Object.assign({id:d.id}, d.data()))); },
         err => console.error(coll, err)
       );
     }catch(e){ console.error(e); }
@@ -1176,6 +1179,7 @@
   async function loadAllData(){
     const [f, b, p, t, h] = await Promise.all(['files','bookings','payments','tasks','history'].map(n=> apiFetch('/api/' + n)));
     files = f; bookings = b; payments = p; tasks = t; history = h;
+    ['files','bookings','payments','tasks','history'].forEach(c=>loadedColls.add(c));
     render();
   }
 
@@ -1217,7 +1221,7 @@
     if(message) showAuthMsg(kind || 'err', message);
   }
   async function enterApp(){
-    contactDatesChecked = false;
+    contactDatesChecked = false; reconfirmChecked = false; loadedColls.clear();
     document.body.classList.remove('needs-auth', 'checking');
     await loadAllData();
   }
@@ -1931,6 +1935,84 @@
     }
   }
 
+  // Every file gets a "Reconfirmation sent" task due 21 days before arrival. It follows the arrival date
+  // (unless you set a date on it yourself). On linked files, ticking it on one ticks it on the other too.
+  const RECONFIRM_DAYS = 21;
+  const RECONFIRM_TITLE = 'Reconfirmation sent';
+  function reconfirmDue(arrival){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(arrival || '')) return '';
+    const d = new Date(arrival + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() - RECONFIRM_DAYS);
+    return d.toISOString().slice(0,10);
+  }
+  // The other file of a linked pair, if it is still there and not cancelled.
+  function linkedPartner(fileId){
+    const f = files.find(x=>x.id===fileId);
+    const p = f && f.linkedFileId ? files.find(x=>x.id===f.linkedFileId) : null;
+    return p && !p.cancelled ? p : null;
+  }
+  async function addReconfirmTask(f, done){
+    const due = reconfirmDue(f.arrival);
+    await saveDoc('tasks', null, {fileId:f.id, title:RECONFIRM_TITLE, note:'', done:!!done, dueDate:due, autoDue:due, autoReconfirm:true, updatedAt:Date.now()});
+    const cur = files.find(x=>x.id===f.id);
+    if(cur && !cur.reconfirmAdded){ const d = Object.assign({}, cur, {reconfirmAdded:true, updatedAt:Date.now()}); delete d.id; await saveDoc('files', cur.id, d); }
+  }
+  async function syncReconfirmTask(fileId){
+    const f = files.find(x=>x.id===fileId);
+    if(!f || f.cancelled) return;
+    const due = reconfirmDue(f.arrival);
+    const existing = tasks.filter(t=>t.autoReconfirm && t.fileId===fileId);
+    if(existing.length){ if(due) for(const t of existing) await refreshAutoDue(t, due); return; }
+    // Added once per file (deleting it keeps it deleted); files that have already arrived don't get one.
+    if(f.reconfirmAdded || f.archived || !due || f.arrival < todayStr()) return;
+    const partner = linkedPartner(fileId);
+    const partnerDone = !!partner && tasks.some(t=>t.autoReconfirm && t.fileId===partner.id && t.done);
+    await addReconfirmTask(f, partnerDone);
+  }
+  // Ticking (or unticking) it on one linked file does the same on the other.
+  async function mirrorReconfirmDone(t, done){
+    if(!t || !t.autoReconfirm) return;
+    const partner = linkedPartner(t.fileId);
+    if(!partner) return;
+    const from = files.find(x=>x.id===t.fileId) || {};
+    const twins = tasks.filter(x=>x.autoReconfirm && x.fileId===partner.id);
+    if(!twins.length){ if(done) await addReconfirmTask(partner, true); }
+    for(const o of twins){
+      if(!!o.done === !!done) continue;
+      const d = Object.assign({}, o, {done:!!done, updatedAt:Date.now()}); delete d.id;
+      await saveDoc('tasks', o.id, d);
+    }
+    if(done || twins.length){
+      await saveDoc('history', null, {fileId:partner.id, text:'Task ' + (done?'done':'reopened') + ': ' + RECONFIRM_TITLE + ' (from linked file ' + fileRefText(from) + ')', date:todayStr(), auto:true, updatedAt:Date.now()});
+    }
+  }
+  // Files saved before this existed get their task the first time the data loads.
+  let reconfirmChecked = false;
+  async function backfillReconfirmTasks(){
+    try{
+      for(const f of files.slice()) if(!f.cancelled && !f.archived && !f.reconfirmAdded) await syncReconfirmTask(f.id);
+    }catch(e){ console.error(e); }
+    render();
+  }
+
+  // Payments from the company on linked files: adding, editing or deleting one on either file
+  // does the same on the other. The two copies share a syncKey.
+  async function mirrorPayment(data){
+    if(!data.syncKey || data.direction === 'pay') return false;
+    const partner = linkedPartner(data.fileId);
+    if(!partner) return false;
+    const twin = payments.find(x=>x.syncKey===data.syncKey && x.fileId===partner.id);
+    await saveDoc('payments', twin ? twin.id : null, Object.assign({}, data, {fileId:partner.id, updatedAt:Date.now()}));
+    return true;
+  }
+  async function deleteMirroredPayment(p){
+    if(!p || !p.syncKey) return;
+    for(const twin of payments.filter(x=>x.syncKey===p.syncKey && x.id!==p.id)){
+      await deleteDoc('payments', twin.id);
+      payments = payments.filter(x=>x.id!==twin.id);
+    }
+  }
+
   // After a file is saved: keep the link in step on the other file, copy shared details across, and add auto tasks.
   async function afterFileSaved(fileId, data, oldFile){
     const oldPartnerId = oldFile ? (oldFile.linkedFileId || null) : null;
@@ -1965,6 +2047,8 @@
       }
     }
     await syncContactGuestTasks(fileId, data);
+    await syncReconfirmTask(fileId);
+    if(newPartnerId) await syncReconfirmTask(newPartnerId);
   }
 
   $('fArrival').addEventListener('change', ()=>{
@@ -2137,6 +2221,7 @@
     if(!data.company && !data.fileNo){ showToast('Add at least a company or a file number'); return; }
     const oldFile = editingFileId ? files.find(x=>x.id===editingFileId) : null;
     if(oldFile && oldFile.archived){ data.archived = true; data.archivedDate = oldFile.archivedDate || ''; }
+    if(oldFile && oldFile.reconfirmAdded) data.reconfirmAdded = true;
     const id = await saveDoc('files', editingFileId, data);
     await afterFileSaved(id, data, oldFile);
     const natSynced = await syncCompanyNationality(id, data);
@@ -2898,6 +2983,7 @@
       fileId: currentDetailFileId,
       direction: old ? (old.direction || 'receive') : 'receive',   // everything new is received from the company
       party: old ? (old.party || '') : '',                         // blank = the file's company, always current
+      syncKey: old ? (old.syncKey || '') : (f.linkedFileId ? genId() : ''),   // shared with its copy on the linked file
       percent,
       amount,
       currency: $('pyCurrency').value.trim() || f.invoiceCurrency || '',
@@ -2907,14 +2993,17 @@
       updatedAt: Date.now()
     };
     await saveDoc('payments', editingPaymentId, data);
+    if(await mirrorPayment(data)) showToast('The linked file was updated too.');
     closeOverlay('overlayPaymentForm');
     render();
     renderDetail();
   });
   $('deletePaymentBtn').addEventListener('click', async ()=>{
     if(!editingPaymentId) return;
+    const gone = payments.find(p=>p.id===editingPaymentId);
     await deleteDoc('payments', editingPaymentId);
     payments = payments.filter(p=>p.id!==editingPaymentId);
+    await deleteMirroredPayment(gone);
     closeOverlay('overlayPaymentForm');
     renderDetail();
   });
@@ -2947,9 +3036,11 @@
       updatedAt: Date.now()
     };
     if(was && was.autoDest){ data.autoDest = was.autoDest; data.autoDue = was.autoDue || ''; }   // keep an automatic task automatic when you edit it
+    if(was && was.autoReconfirm){ data.autoReconfirm = true; data.autoDue = was.autoDue || ''; }
     const id = await saveDoc('tasks', editingTaskId, data);
     if(was && !!was.done !== nowDone){
       await saveDoc('history', null, { fileId: currentDetailFileId, text: 'Task ' + (nowDone?'done':'reopened') + ': ' + title, date: todayStr(), auto:true, updatedAt: Date.now() });
+      await mirrorReconfirmDone(was, nowDone);
     }
     closeOverlay('overlayTaskForm');
     render(); renderDetail();
@@ -2970,6 +3061,7 @@
     catch(e){ render(); throw e; }                       // put the tick back if the save failed
     t.done = checked;
     await saveDoc('history', null, { fileId: t.fileId, text: 'Task ' + (checked?'done':'reopened') + ': ' + t.title, date: todayStr(), auto:true, updatedAt: Date.now() });
+    await mirrorReconfirmDone(t, checked);
     render(); renderDetail();
   }
 
@@ -3957,6 +4049,7 @@
 
   function render(){
     if(!contactDatesChecked && files.length && tasks.length){ contactDatesChecked = true; backfillContactGuestDates(); }
+    if(!reconfirmChecked && allDataLoaded()){ reconfirmChecked = true; if(files.length) backfillReconfirmTasks(); }
     renderDashboard();
     renderFiles();
     renderArchive();

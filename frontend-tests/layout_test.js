@@ -2,7 +2,7 @@ const fs = require('fs'); const { JSDOM } = require('jsdom');
 const APP_HTML = process.env.APP_HTML || require('path').join(__dirname, '..', 'frontend', 'index.html');
 const html = fs.readFileSync(APP_HTML,'utf8');
 function fakeDb(){ const st={}, ls={}; const note=c=>(ls[c]||[]).forEach(cb=>cb({docs:Object.entries(st[c]||{}).map(([id,d])=>({id,data:()=>d}))}));
-  return {collection(c){ st[c]=st[c]||{}; return {doc(id){return{set:async d=>{st[c][id]=d;note(c)},delete:async()=>{delete st[c][id];note(c)}}},onSnapshot(cb){(ls[c]=ls[c]||[]).push(cb);note(c)}}}}; }
+  return {_st:st, collection(c){ st[c]=st[c]||{}; return {doc(id){return{set:async d=>{st[c][id]=d;note(c)},delete:async()=>{delete st[c][id];note(c)}}},onSnapshot(cb){(ls[c]=ls[c]||[]).push(cb);note(c)}}}}; }
 const db = fakeDb();
 const dom = new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){ w.claude={use:async n=>n==='db'?db:null}; }});
 const w=dom.window,d=w.document,$=i=>d.getElementById(i); let bad=0;
@@ -20,6 +20,8 @@ const cells=row=>[...row.children].map(c=>c.textContent.replace(/\s+/g,' ').trim
 const tblRows=sel=>[...d.querySelectorAll(sel+' .tbl-row')];
 const heads=sel=>{const h=d.querySelector(sel+' .tbl-head'); return h?cells(h):null};
 const rowFor=(sel,txt)=>tblRows(sel).find(r=>cells(r).some(c=>c.includes(txt)));
+// These checks are about layout, so the automatic "Reconfirmation sent" task (see reconfirm_test.js) is taken out of the way.
+const dropReconfirm=async()=>{ for(const [id,t] of Object.entries(db._st.tasks||{})) if(t.autoReconfirm) await db.collection('tasks').doc(id).delete(); await sleep(30); };
 const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overlayBookingForm .seg-btype[data-val="'+(o.type||'hotel')+'"]').click(); set('bkName',o.name);
   if(o.in) set('bkCheckIn',o.in); if(o.out) set('bkCheckOut',o.out); if(o.date) set('bkDate',o.date); if(o.deadline) set('bkBookBy',o.deadline); $('saveBookingBtn').click(); await sleep(100); };
 
@@ -27,7 +29,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  const ARR=iso(10), DEP=iso(18);
  // ---------------- build some data through the real forms ----------------
  $('fabBtn').click(); set('fFileNo','SE100'); set('fCompany','Julia Tours'); set('fClient','Secret Guest Name'); set('fArrival',ARR); set('fDeparture',DEP); set('fPax','12');
- set('fInvoiceTotal','10000'); set('fInvoiceCurrency','USD'); $('saveFileBtn').click(); await sleep(150);
+ set('fInvoiceTotal','10000'); set('fInvoiceCurrency','USD'); $('saveFileBtn').click(); await sleep(150); await dropReconfirm();
  click(d.querySelector('#filesList [data-open]')); await sleep(80);
  await addBooking({name:'Ramses Hilton', in:iso(11), out:iso(15), deadline:iso(5)});
  await addBooking({name:'Overlap Inn', in:iso(13), out:iso(16)});
@@ -59,7 +61,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  // second + third + fourth files
  $('fabBtn').click(); set('fFileNo','S-261126'); set('fCompany','Gulf Co'); set('fPax','3'); $('saveFileBtn').click(); await sleep(120);
  $('fabBtn').click(); set('fFileNo','SE200'); set('fCompany','Today Co'); set('fArrival',iso(0)); set('fPax','14');
- d.querySelector('#overlayFileForm .seg-gstatus[data-val="pending"]').click(); $('saveFileBtn').click(); await sleep(120);
+ d.querySelector('#overlayFileForm .seg-gstatus[data-val="pending"]').click(); $('saveFileBtn').click(); await sleep(120); await dropReconfirm();
  ok('1: country comes from the number: S-… is Dubai', cells(rowFor('#filesList','S-261126'))[1]==='AE');
  ok('1: a Dubai file lists only the shared items as pending', cells(rowFor('#filesList','S-261126'))[7]==='Intl. flightContact', cells(rowFor('#filesList','S-261126'))[7]);
  $('sortSel').value='clientPay'; $('sortSel').dispatchEvent(new w.Event('change',{bubbles:true})); await sleep(30);
