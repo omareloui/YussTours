@@ -112,6 +112,24 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  const hb = cells(rowFor('#detailBookings','Ramses Hilton'));
  ok('3: a hotel is one line: name, check-in, check-out, nights, deadline', /Ramses Hilton/.test(hb[0]) && hb[1]===sd(iso(11)) && hb[2]===sd(iso(15)) && hb[3]==='4' && hb[4]===sd(iso(5)), JSON.stringify(hb));
  ok('3: overlapping stays carry the ⇄ flag', /⇄/.test(cells(rowFor('#detailBookings','Overlap Inn'))[7]) && /⇄/.test(cells(rowFor('#detailBookings','Ramses Hilton'))[7]));
+ // cancelling one of them frees its nights: no more overlap, and the row says Cancelled
+ click(rowFor('#detailBookings','Overlap Inn')); await sleep(40);
+ ok('3: the booking form starts with "Reservation cancelled" unticked', $('bkCancelled').checked===false);
+ $('bkCancelled').checked = true; $('bkCancelled').dispatchEvent(new w.Event('change',{bubbles:true}));
+ ok('3: ...ticking it clears the overlap warning in the form', $('dupWarning').style.display==='none');
+ $('saveBookingBtn').click(); await sleep(100);
+ const oi = rowFor('#detailBookings','Overlap Inn');
+ ok('3: a cancelled stay is marked Cancelled and no longer overlaps', /Cancelled/.test(cells(oi)[7]) && !/⇄/.test(cells(oi)[7]) && !/⇄/.test(cells(rowFor('#detailBookings','Ramses Hilton'))[7]) && oi.classList.contains('cancelled'), JSON.stringify(cells(oi)));
+ ok('3: ...and the file loses its overlap badge', !/overlapping stays/.test(d.querySelector('#overlayFileDetail').textContent));
+ // a temporary / duplicate hold is a "bubble" until cancelled or turned into a normal booking
+ $('addBookingBtn').click(); d.querySelector('#overlayBookingForm .seg-btype[data-val="hotel"]').click(); set('bkName','Spare Hold'); set('bkCity','Cairo'); set('bkCheckIn',iso(11)); set('bkCheckOut',iso(12));
+ $('bkTemporary').checked = true; $('bkTemporary').dispatchEvent(new w.Event('change',{bubbles:true}));
+ ok('3: a temporary hold has no "booked" box', $('bkConfirmedRow').style.display==='none');
+ $('saveBookingBtn').click(); await sleep(100);
+ ok('3: a temporary hold is labelled Bubble', /Bubble/.test(cells(rowFor('#detailBookings','Spare Hold'))[7]) && /1 bubble — cancel or book/.test(d.querySelector('#overlayFileDetail').textContent));
+ click(rowFor('#detailBookings','Spare Hold')); await sleep(40);
+ $('bkCancelled').checked = true; $('saveBookingBtn').click(); await sleep(100);
+ ok('3: a cancelled bubble is no longer a bubble', !/Bubble/.test(cells(rowFor('#detailBookings','Spare Hold'))[7]) && /Cancelled/.test(cells(rowFor('#detailBookings','Spare Hold'))[7]) && !/cancel or book/.test(d.querySelector('#overlayFileDetail').textContent));
  const sv = cells(rowFor('#detailBookings','Airport transfer'));
  ok('3: a service has just its date, no check-out/nights', sv[1]===sd(iso(11)) && sv[2]==='' && sv[3]==='');
  ok('3: payments headings', JSON.stringify(heads('#detailPayments'))===JSON.stringify(['Date','%','Amount','Status','Details']), JSON.stringify(heads('#detailPayments')));

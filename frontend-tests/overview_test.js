@@ -57,14 +57,15 @@ const put=async(c,id,o)=>{ await db.collection(c).doc(id).set(o); };
  await put('payments','p7',{fileId:'A',direction:'receive',percent:5,amount:0,currency:'USD',dueDate:iso(1),status:'guaranteed',updatedAt:1});
  const H=(id,name,extra)=>put('bookings',id,Object.assign({fileId:'A',type:'hotel',name,date:iso(6),checkIn:iso(6),checkOut:iso(9),bookBy:'',payBy:'',total:0,paid:0,currency:'',temporary:false,confirmed:false,note:'',updatedAt:1},extra||{}));
  await H('b2','Nile Palace'); await H('b3','Desert Camp',{temporary:true,bookBy:iso(30)}); await H('b4','Booked Inn',{confirmed:true}); await H('b5','Released Hold',{temporary:true,confirmed:true,bookBy:iso(3)});
+ await H('b6','Dropped Hotel',{cancelled:true,bookBy:iso(2)}); await H('b7','Dropped Bubble',{temporary:true,cancelled:true,bookBy:iso(2)});
  await sleep(80);
  const seq2=[...d.querySelectorAll('#dashTodo .tbl-row')].map(r=>cells(r)[3]);
  ok('To do: a pending payment due beyond two weeks is listed', seq2.includes('Receive 40% from Julia Tours · 4,000 USD'), JSON.stringify(seq2));
  ok('To do: a pending payment with no date is listed', seq2.includes('Pay to Guide Co · 200 USD'), JSON.stringify(seq2));
  ok('To do: a guaranteed payment is not', !seq2.some(x=>/Receive 5%/.test(x)));
  ok('To do: a hotel still to book is listed, even with no deadline', seq2.includes('Book hotel: Nile Palace'), JSON.stringify(seq2));
- ok('To do: a hotel hold to cancel is listed, even a month away', seq2.includes('Cancel hold: Desert Camp'), JSON.stringify(seq2));
- ok('To do: booked hotels and cancelled holds are not', !seq2.some(x=>/Booked Inn|Released Hold/.test(x)));
+ ok('To do: a bubble (temporary hold) is listed to cancel or book, even a month away', seq2.includes('Bubble — cancel or book: Desert Camp'), JSON.stringify(seq2));
+ ok('To do: booked hotels, cancelled holds and cancelled reservations are not', !seq2.some(x=>/Booked Inn|Released Hold|Dropped Hotel|Dropped Bubble/.test(x)), JSON.stringify(seq2));
 
  // ---- Arrivals & departures today are separate from the to-do list ----
  await put('files','C',{country:'egypt',fileNo:'SE3',company:'Today Co',pax:6,bookingType:'individual',arrival:iso(0),departure:iso(4),updatedAt:1});

@@ -137,6 +137,8 @@
   .pill.overdue{ background:var(--red-soft); color:var(--red); }
   .pill.warn{ background:var(--amber-soft); color:var(--amber); }
   .pill.link{ background:var(--sky100); color:var(--teal); }
+  .pill.bubble{ background:#ede4ff; color:#5b3fb5; }
+  .pill.cancelled{ background:var(--line); color:var(--ink-soft); }
   .todo{ display:inline-block; font-size:10.5px; padding:1px 7px; border-radius:999px; font-weight:700; background:var(--amber-soft); color:var(--amber); margin-right:4px; }
   .todo-ok{ color:var(--green); font-weight:700; font-size:11.5px; }
   .ochip{ display:inline-block; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800; background:var(--sky100); color:var(--ink); }
@@ -184,6 +186,8 @@
   .tbl-row.red .c.s b{ color:var(--red); }
   .tbl-row.yellow .c.s b{ color:var(--amber); }
   .tbl-row.done .c{ text-decoration:line-through; color:var(--ink-soft); }
+  .tbl-row.cancelled .c{ color:var(--ink-soft); }
+  .tbl-row.cancelled .c b{ text-decoration:line-through; color:var(--ink-soft); }
   .tbl .c{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tbl .c.num{ text-align:right; font-variant-numeric:tabular-nums; }
   .tbl .c.s{ position:sticky; left:0; z-index:1; background:inherit; }
@@ -799,8 +803,9 @@
     <label>Currency</label>
     <input type="text" id="bkCurrency" placeholder="EGP / AED / USD">
 
-    <div class="checkrow"><input type="checkbox" id="bkTemporary"><span>Temporary / duplicate hold (needs cancelling if unused)</span></div>
+    <div class="checkrow"><input type="checkbox" id="bkTemporary"><span>Temporary / duplicate hold — shown as a <b>bubble</b> until it is cancelled or made a normal booking</span></div>
     <div class="checkrow" id="bkConfirmedRow"><input type="checkbox" id="bkConfirmed"><span id="bkConfirmedLabel">Booked / confirmed</span></div>
+    <div class="checkrow"><input type="checkbox" id="bkCancelled"><span>Reservation cancelled — no longer holds these dates, so it can't overlap another stay</span></div>
 
     <label>Note</label>
     <textarea id="bkNote"></textarea>
@@ -1445,7 +1450,9 @@
           const parts = [typeLabel(b.type)+': '+(b.name||'')+(b.city?' ('+b.city+')':'')];
           if(isStayType(b.type)){ if(stayIn(b)) parts.push('check-in '+stayIn(b)); if(stayOut(b)) parts.push('check-out '+stayOut(b)); }
           else if(b.date) parts.push('date '+b.date);
-          if(b.bookBy) parts.push(deadlineLabel(b).toLowerCase()+' '+b.bookBy+(b.confirmed?' (done)':''));
+          if(bkCancelled(b)) parts.push('CANCELLED'+(b.cancelledDate?' '+b.cancelledDate:''));
+          else if(isBubble(b)) parts.push('BUBBLE (cancel or book)');
+          if(b.bookBy) parts.push(deadlineLabel(b).toLowerCase()+' '+b.bookBy+(!b.temporary && b.confirmed?' (done)':''));
           if(b.payBy) parts.push('pay by '+b.payBy);
           if(b.total || b.paid) parts.push('paid '+(b.paid||0)+'/'+(b.total||0)+' '+(b.currency||'')+(balance>0?' - owes '+balance:''));
           return parts.join(', ');
@@ -2520,7 +2527,8 @@
   function bookingAlerts(b){
     // returns array of {date, label, overdue}
     const out = [];
-    if(b.bookBy && !b.confirmed){
+    if(bkCancelled(b)) return out;
+    if(b.bookBy && (b.temporary || !b.confirmed)){
       const d = daysUntil(b.bookBy);
       out.push({date:b.bookBy, label:deadlineLabel(b), overdue:d<0, upcoming:d>=0 && d<=7});
     }
@@ -2555,14 +2563,24 @@
     });
     visaDeadlineAlert(f, a=>{ if(a.overdue) overdue++; else if(a.upcoming) upcoming++; });
     const dupDates = hasDuplicateDates(bk);
+    const bubbles = bk.filter(isBubble).length;
     const groupPending = f.bookingType==='group' && f.groupStatus==='pending';
-    return {overdue, upcoming, groupPending, dupDates, bkCount:bk.length, pyCount:py.length};
+    return {overdue, upcoming, groupPending, dupDates, bubbles, bkCount:bk.length, pyCount:py.length};
   }
 
   function isStayType(t){ return t==='hotel' || t==='cruise'; }
-  // True when two hotel/cruise stays in one file overlap (see staysOverlap)
+  // A cancelled reservation no longer holds its dates: it is left out of overlap checks, alerts and
+  // the To do. Older holds were marked cancelled with "Hold cancelled" (temporary + confirmed), so
+  // those count too until the booking is saved again with an explicit `cancelled`.
+  function bkCancelled(b){ return b.cancelled === undefined ? !!(b.temporary && b.confirmed) : !!b.cancelled; }
+  // A "bubble" is a temporary/duplicate hold that is still open: it has to be cancelled or turned
+  // into a normal booking (by unticking "Temporary").
+  function isBubble(b){ return !!b.temporary && !bkCancelled(b); }
+  // A stay that still takes up its nights (not cancelled)
+  const liveStay = b => isStayType(b.type) && !bkCancelled(b);
+  // True when two live hotel/cruise stays in one file overlap (see staysOverlap)
   function hasDuplicateDates(list){
-    const stays = list.filter(b=>isStayType(b.type) && stayIn(b));
+    const stays = list.filter(b=>liveStay(b) && stayIn(b));
     for(let i=0;i<stays.length;i++){
       for(let j=i+1;j<stays.length;j++){
         if(staysOverlap(stayIn(stays[i]), stayOut(stays[i]), stayIn(stays[j]), stayOut(stays[j]))) return true;
@@ -2598,6 +2616,7 @@
     }
     if(flags.overdue) badges += ` <span class="pill overdue">${flags.overdue} overdue</span>`;
     if(flags.dupDates) badges += ` <span class="pill warn">⚠ overlapping stays</span>`;
+    if(flags.bubbles) badges += ` <span class="pill bubble" title="Temporary/duplicate holds to cancel or turn into normal bookings">${flags.bubbles} bubble${flags.bubbles===1?'':'s'} — cancel or book</span>`;
     const checkItems = [
       ['Visa', f.visa], ['Intl. flight', f.intlFlight], ['Contact', f.contact]
     ];
@@ -2607,7 +2626,7 @@
     const checklistHtml = checkItems.map(([label,val])=>`<span class="pill ${val?'done':'overdue'}">${val?'✓':'✕'} ${esc(label)}</span>`).join(' ');
 
     const fileBookings = bookings.filter(b=>b.fileId===f.id);
-    const totalCost = fileBookings.reduce((s,b)=> s + (Number(b.total)||0), 0);
+    const totalCost = fileBookings.reduce((s,b)=> s + (Number(bkCancelled(b) ? b.paid : b.total)||0), 0);   // a cancelled booking costs only what was already paid
     const totalReceive = payments.filter(p=>p.fileId===f.id && p.direction==='receive').reduce((s,p)=> s + paymentAmount(p), 0);
     const margin = totalReceive - totalCost;
     const marginCurrency = (fileBookings.find(b=>b.currency)||{}).currency || (payments.find(p=>p.fileId===f.id && p.currency)||{}).currency || '';
@@ -2678,7 +2697,8 @@
       const alerts = bookingAlerts(b);
       const overdueAny = alerts.some(a=>a.overdue);
       const stay = isStayType(b.type);
-      const isDup = stay && !!stayIn(b) && bk.some(o => o.id!==b.id && isStayType(o.type) && staysOverlap(stayIn(b), stayOut(b), stayIn(o), stayOut(o)));
+      const cancelled = bkCancelled(b), bubble = isBubble(b);
+      const isDup = stay && !cancelled && !!stayIn(b) && bk.some(o => o.id!==b.id && liveStay(o) && staysOverlap(stayIn(b), stayOut(b), stayIn(o), stayOut(o)));
       const dates = stay ? [stayIn(b), stayOut(b)] : [b.date];
       const outOfRange = !!(f.arrival && f.departure) && dates.filter(Boolean).some(d => d < f.arrival || d > f.departure);
       let nights = '';
@@ -2686,25 +2706,27 @@
         const n = Math.round((new Date(stayOut(b)+'T00:00:00') - new Date(stayIn(b)+'T00:00:00')) / 86400000);
         if(n >= 1) nights = String(n);
       }
-      const balance = (Number(b.total)||0) - (Number(b.paid)||0);
+      const balance = cancelled ? 0 : (Number(b.total)||0) - (Number(b.paid)||0);
       const money = (b.total || b.paid) ? (b.paid||0) + ' / ' + (b.total||0) + (b.currency ? ' ' + b.currency : '') + (balance>0 ? ' (owe ' + balance + ')' : '') : '';
       let pills = '';
+      if(cancelled) pills += '<span class="pill cancelled" title="Reservation cancelled' + (b.cancelledDate ? ' on ' + esc(fmtDate(b.cancelledDate)) : '') + '">Cancelled</span>';
+      if(bubble) pills += '<span class="pill bubble" title="Temporary/duplicate hold: cancel it or turn it into a normal booking">Bubble</span>';
       if(isDup) pills += '<span class="pill warn" title="Overlaps another hotel/cruise stay">⇄</span>';
       if(outOfRange) pills += '<span class="pill warn" title="Outside the file\'s arrival–departure dates">⚠ dates</span>';
       return {
         attrs: 'data-edit-bk="' + esc(b.id) + '"',
-        cls: overdueAny ? 'red' : ((isDup || outOfRange) ? 'yellow' : ''),
+        cls: cancelled ? 'cancelled' : (overdueAny ? 'red' : ((isDup || outOfRange) ? 'yellow' : '')),
         cells: [
           typeIcon(b.type) + ' <b>' + esc(b.name || typeLabel(b.type)) + '</b>' + (b.city ? ' <span class="dim">· ' + esc(b.city) + '</span>' : ''),
           esc(shortDate(stay ? stayIn(b) : b.date)),
           esc(stay ? shortDate(stayOut(b)) : ''),
           nights,
-          esc(shortDate(b.bookBy)) + (b.temporary && b.bookBy ? ' <span class="dim">hold</span>' : '') + (b.confirmed && b.bookBy ? ' ✓' : ''),
+          esc(shortDate(b.bookBy)) + (bubble && b.bookBy ? ' <span class="dim">hold</span>' : '') + (!b.temporary && !cancelled && b.confirmed && b.bookBy ? ' ✓' : ''),
           esc(shortDate(b.payBy)),
           esc(money),
           pills
         ],
-        cellCls: [null, null, null, null, alerts.some(a=>a.overdue && /^(Deadline|Book by|Cancel hold by)$/.test(a.label)) ? 'red' : null, alerts.some(a=>a.overdue && a.label==='Pay by') ? 'red' : null, null, null]
+        cellCls: [null, null, null, null, alerts.some(a=>a.overdue && /^(Deadline|Book by|Bubble deadline)$/.test(a.label)) ? 'red' : null, alerts.some(a=>a.overdue && a.label==='Pay by') ? 'red' : null, null, null]
       };
     });
     $('detailBookings').innerHTML = bk.length ? tableHtml(BK_COLS, bkRows) : '<div class="empty">Nothing added yet</div>';
@@ -2794,7 +2816,7 @@
   // The nights a stay covers. Older bookings only have `date`, which was the check-in.
   const stayIn  = b => b.checkIn || b.date || '';
   const stayOut = b => b.checkOut || '';
-  function deadlineLabel(b){ return b.temporary ? 'Cancel hold by' : (isStayType(b.type) ? 'Deadline' : 'Book by'); }
+  function deadlineLabel(b){ return b.temporary ? 'Bubble deadline' : (isStayType(b.type) ? 'Deadline' : 'Book by'); }
   // "5 Nov → 9 Nov" for hotels/cruises, "5 Nov" for services ('' when there is no date)
   function bookingWhen(b, fmt){
     fmt = fmt || fmtDate;
@@ -2829,11 +2851,13 @@
     $('bookingFormTitle').textContent = typeIcon(t) + ' ' + typeLabel(t) + ' booking';
     syncBkLabels();
   }
+  // A temporary hold is resolved by cancelling it or unticking "Temporary", so it has no "booked" box.
   function onBkTemporaryChange(){
-    $('bkConfirmedLabel').textContent = $('bkTemporary').checked ? 'Hold cancelled' : 'Booked / confirmed';
+    $('bkConfirmedRow').style.display = $('bkTemporary').checked ? 'none' : '';
     syncBkLabels();
   }
   $('bkTemporary').addEventListener('change', onBkTemporaryChange);
+  $('bkCancelled').addEventListener('change', checkDateWarnings);
   $('bkDate').addEventListener('input', checkDateWarnings);
   $('bkCheckIn').addEventListener('input', checkDateWarnings);
   $('bkCheckOut').addEventListener('input', checkDateWarnings);
@@ -2867,8 +2891,8 @@
     $('dupWarning').style.display = 'none';
     $('rangeWarning').style.display = 'none';
     if(!currentDetailFileId) return;
-    if(stay && ci){
-      const clash = bookings.some(b => b.fileId===currentDetailFileId && isStayType(b.type) && b.id!==editingBookingId && staysOverlap(ci, co, stayIn(b), stayOut(b)));
+    if(stay && ci && !$('bkCancelled').checked){
+      const clash = bookings.some(b => b.fileId===currentDetailFileId && liveStay(b) && b.id!==editingBookingId && staysOverlap(ci, co, stayIn(b), stayOut(b)));
       $('dupWarning').style.display = clash ? 'block' : 'none';
     }
     const f = files.find(x=>x.id===currentDetailFileId);
@@ -2899,7 +2923,8 @@
     $('bkPaid').value = b ? (b.paid!=null?b.paid:'') : '';
     $('bkCurrency').value = b ? (b.currency||'') : '';
     $('bkTemporary').checked = b ? !!b.temporary : false;
-    $('bkConfirmed').checked = b ? !!b.confirmed : false;
+    $('bkConfirmed').checked = b ? (!!b.confirmed && !b.temporary) : false;
+    $('bkCancelled').checked = b ? bkCancelled(b) : false;
     onBkTemporaryChange();
     $('bkNote').value = b ? (b.note||'') : '';
     $('deleteBookingBtn').style.display = id ? 'block' : 'none';
@@ -2916,6 +2941,7 @@
     if(stay && checkIn && checkOut && checkOut < checkIn){ showToast('Check-out must be the same day as check-in, or later.'); return; }
     const city = stay ? $('bkCity').value.trim() : '';
     if(type === 'hotel' && !city){ showToast('Add the city of the hotel'); return; }
+    const old = editingBookingId ? bookings.find(x=>x.id===editingBookingId) : null;
     const data = {
       fileId: currentDetailFileId,
       type,
@@ -2930,7 +2956,9 @@
       paid: $('bkPaid').value ? Number($('bkPaid').value) : 0,
       currency: $('bkCurrency').value.trim(),
       temporary: $('bkTemporary').checked,
-      confirmed: $('bkConfirmed').checked,
+      confirmed: !$('bkTemporary').checked && $('bkConfirmed').checked,
+      cancelled: $('bkCancelled').checked,
+      cancelledDate: $('bkCancelled').checked ? ((old && bkCancelled(old) && old.cancelledDate) || todayStr()) : '',
       note: $('bkNote').value.trim(),
       updatedAt: Date.now()
     };
@@ -3556,6 +3584,7 @@
     if(flags.overdue) pills += '<span class="pill overdue" title="' + flags.overdue + ' overdue">⚠' + flags.overdue + '</span>';
     else if(flags.upcoming) pills += '<span class="pill pending" title="' + flags.upcoming + ' due within a week">⏳' + flags.upcoming + '</span>';
     if(flags.dupDates) pills += '<span class="pill warn" title="Two hotel/cruise stays overlap">⇄</span>';
+    if(flags.bubbles) pills += '<span class="pill bubble" title="' + flags.bubbles + ' temporary/duplicate hold' + (flags.bubbles===1?'':'s') + ' to cancel or book">Bubble</span>';
     if(f.linkedFileId && files.some(x=>x.id===f.linkedFileId)) pills += '<span class="pill link" title="Linked to the same travelers\' file in the other office">' + icon('link', 11) + '</span>';
     const cp = companyPayCell(f);
     return {
@@ -4018,8 +4047,8 @@
       const hotel = b.type==='hotel';
       bookingAlerts(b).filter(a=> !hotel || a.label==='Pay by').forEach(a=>
         todo.push({date:a.date, text:a.label + ': ' + name, fileId:b.fileId}));
-      if(hotel && !b.confirmed)
-        todo.push({date:b.bookBy||'', text:(b.temporary ? 'Cancel hold: ' : 'Book hotel: ') + name, fileId:b.fileId, sticky:true});
+      if(hotel && (isBubble(b) || (!b.temporary && !b.confirmed && !bkCancelled(b))))
+        todo.push({date:b.bookBy||'', text:(b.temporary ? 'Bubble — cancel or book: ' : 'Book hotel: ') + name, fileId:b.fileId, sticky:true});
     });
     tasks.filter(x=>activeIds.has(x.fileId) && !x.done).forEach(x=> todo.push({date:x.dueDate||'', text:taskText(x), fileId:x.fileId}));
     files.filter(f=>!f.cancelled).forEach(f=> visaDeadlineAlert(f, a=> todo.push({date:a.date, text:a.label, fileId:a.fileId})));
@@ -4031,7 +4060,7 @@
     $('kOverdue').textContent = dated.filter(it=>it.overdue).length;
     $('kUpcoming').textContent = dated.filter(it=>it.days >= 0 && it.days <= 7).length;
     $('kReceive').textContent = payments.filter(p=>activeIds.has(p.fileId) && p.direction==='receive' && p.status!=='paid').length;
-    $('kPay').textContent = bookings.filter(b=>activeIds.has(b.fileId) && (Number(b.total)||0) - (Number(b.paid)||0) > 0).length;
+    $('kPay').textContent = bookings.filter(b=>activeIds.has(b.fileId) && !bkCancelled(b) && (Number(b.total)||0) - (Number(b.paid)||0) > 0).length;
 
     // The list: everything overdue, due today, and due in the next two weeks, plus every sticky item; undated ones come last.
     const HORIZON = 14, LIMIT = 25;
