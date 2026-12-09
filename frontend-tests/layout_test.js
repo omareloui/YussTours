@@ -52,6 +52,9 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  ok('1: office chip (EG / AE)', c[1]==='EG', c[1]);
  ok('1: arrival and departure on the same line', c[4]===sd(ARR) && c[5]===sd(DEP), c[4]+' / '+c[5]);
  ok('1: pax', c[6]==='12');
+ const lateTodos=[...r.children[7].querySelectorAll('.todo.late')].map(x=>x.textContent);
+ ok('1: 10 days before arrival, a missing flight, passports and contact are red with ⚠', lateTodos.includes('⚠ Intl. flight') && lateTodos.includes('⚠ Passports') && lateTodos.includes('⚠ Contact'), JSON.stringify(lateTodos));
+ ok('1: ...other missing items stay yellow', !lateTodos.some(x=>/Final files|Domestic/.test(x)));
  ok('1: pending shows missing checklist items, never the visa', /Intl\. flight/.test(c[7]) && /Contact/.test(c[7]) && /Final files/.test(c[7]) && !/Visa/i.test(c[7]) && !/Ramses Hilton/.test(c[7]), c[7]);
  ok('1: next due is the overdue task, in red', /^⚠ Task: Old task · /.test(c[9]) && r.children[9].classList.contains('red'), c[9]);
  ok('1: flags show overdue count and overlap', /⚠\d/.test(c[11]) && /⇄/.test(c[11]), c[11]);
