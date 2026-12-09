@@ -198,5 +198,14 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  set('repBasis','overlap'); set('repFrom',iso(12)); set('repTo',iso(13)); await sleep(20);
  ok('7: "traveling in the period" catches a file mid-trip', /SE100/.test(rep()));
  ok('7: a PDF download button is there', !!$('repPdfBtn'));
+ set('repPay','notfull'); await sleep(20);
+ ok('7: "not paid in full" keeps the file with a pending payment', /SE100/.test(rep()) && /Not paid in full/.test(d.querySelector('#repSheet .rep-band .sub').textContent));
+ set('repPay','full'); await sleep(20);
+ ok('7: "paid in full" leaves it out', !/SE100/.test(rep()));
+ set('repPay','any'); set('repReconf','sent'); await sleep(20);
+ ok('7: "reconfirmed" leaves out a file not reconfirmed', !/SE100/.test(rep()));
+ set('repReconf','notsent'); await sleep(20);
+ ok('7: "not reconfirmed" keeps it', /SE100/.test(rep()));
+ set('repReconf','any');
 
  console.log(bad?`\n${bad} FAILED`:'\nALL LAYOUT CHECKS PASSED'); process.exit(bad?1:0); })();

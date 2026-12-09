@@ -666,6 +666,23 @@
             <div class="checkrow"><input type="checkbox" id="repIncCancelled"><span>Cancelled</span></div>
           </div></div>
       </div>
+      <div class="row2">
+        <div><label for="repReconf">Reconfirmation</label>
+          <select id="repReconf">
+            <option value="any">Any</option>
+            <option value="notsent">Not reconfirmed</option>
+            <option value="overdue">Reconfirmation overdue</option>
+            <option value="sent">Reconfirmed</option>
+          </select></div>
+        <div><label for="repPay">Company payment</label>
+          <select id="repPay">
+            <option value="any">Any</option>
+            <option value="notfull">Not paid in full</option>
+            <option value="overdue">Payment overdue</option>
+            <option value="none">No payments entered</option>
+            <option value="full">Paid in full</option>
+          </select></div>
+      </div>
     </div>
     <div class="rep-actions">
       <button class="primary-btn" id="repPdfBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg> Download PDF</button>
@@ -4499,6 +4516,21 @@
     $('repMonth').value = ym;
     setReportMonth(ym);
   })();
+  // "Not reconfirmed" also takes files with no reconfirmation task at all; "Not paid in full" takes everything but fully paid.
+  const REP_RECONF = {any:'', notsent:'Not reconfirmed', overdue:'Reconfirmation overdue', sent:'Reconfirmed'};
+  const REP_PAY = {any:'', notfull:'Not paid in full', overdue:'Payment overdue', none:'No payments entered', full:'Paid in full'};
+  function reportStatusMatch(f){
+    const rc = $('repReconf').value, pf = $('repPay').value;
+    if(rc !== 'any'){
+      const s = reportReconfirm(f).state;
+      if(rc === 'sent' ? s !== 'sent' : (rc === 'overdue' ? s !== 'overdue' : s === 'sent')) return false;
+    }
+    if(pf !== 'any'){
+      const s = reportPayment(f).state;
+      if(pf === 'notfull' ? s === 'full' : s !== pf) return false;
+    }
+    return true;
+  }
   function reportFiles(){
     const from = $('repFrom').value, to = $('repTo').value, basis = $('repBasis').value, company = $('repCompany').value;
     const incA = $('repIncActive').checked, incR = $('repIncArchived').checked, incC = $('repIncCancelled').checked;
@@ -4507,6 +4539,7 @@
       if(f.cancelled ? !incC : (isArchived(f) ? !incR : !incA)) return false;
       if(repOffice !== 'all' && f.country !== repOffice) return false;
       if(company && (f.company || '') !== company) return false;
+      if(!reportStatusMatch(f)) return false;
       if(basis === 'departure') return inRange(f.departure);
       if(basis === 'overlap'){
         const a = f.arrival || f.departure, b = f.departure || f.arrival;
@@ -4546,17 +4579,17 @@
   // The automatic "Reconfirmation sent" task: sent, due, overdue, or none on the file.
   function reportReconfirm(f){
     const t = tasks.filter(x=> x.fileId === f.id && (x.autoReconfirm || x.title === RECONFIRM_TITLE));
-    if(!t.length) return {html:'<span class="xl">—</span>', done:false};
-    if(t.some(x=> x.done)) return {html:repBadge('ok', '✓ Sent'), done:true};
+    if(!t.length) return {html:'<span class="xl">—</span>', done:false, state:'none'};
+    if(t.some(x=> x.done)) return {html:repBadge('ok', '✓ Sent'), done:true, state:'sent'};
     const due = t.map(x=> x.dueDate).filter(Boolean).sort()[0];
-    if(!due) return {html:repBadge('warn', 'Not sent'), done:false};
+    if(!due) return {html:repBadge('warn', 'Not sent'), done:false, state:'pending'};
     const late = !f.cancelled && daysUntil(due) < 0;
-    return {html:repBadge(late ? 'bad' : 'warn', late ? 'Overdue' : 'Not sent') + '<span class="rep-sub">due ' + esc(shortDate(due)) + '</span>', done:false};
+    return {html:repBadge(late ? 'bad' : 'warn', late ? 'Overdue' : 'Not sent') + '<span class="rep-sub">due ' + esc(shortDate(due)) + '</span>', done:false, state:late ? 'overdue' : 'pending'};
   }
   // Money from the file's company: paid in full / guaranteed / partly paid / pending / overdue, with how much is in and what comes next.
   function reportPayment(f){
     const recv = payments.filter(p=> p.fileId === f.id && p.direction !== 'pay');
-    if(!recv.length) return {html:'<span class="xl">No payments</span>', full:false};
+    if(!recv.length) return {html:'<span class="xl">No payments</span>', full:false, state:'none'};
     const sched = recv.reduce((s,p)=> s + paymentPercent(p), 0);
     const got = round2(recv.filter(p=> p.status === 'paid').reduce((s,p)=> s + paymentPercent(p), 0));
     const guar = round2(recv.filter(p=> p.status === 'guaranteed').reduce((s,p)=> s + paymentPercent(p), 0));
@@ -4568,7 +4601,7 @@
       if(sched > 0 && sched < 99.995) parts.push(round2(100 - sched) + '% not scheduled');
       const full = !(sched > 0 && sched < 99.995);
       const badge = guar > 0 ? repBadge('ok', '🛡 Guaranteed') : repBadge('ok', full ? '✓ Paid in full' : '✓ Paid');
-      return {html:badge + (parts.length && !(full && !guar) ? '<span class="rep-sub">' + esc(parts.join(' · ')) + '</span>' : ''), full};
+      return {html:badge + (parts.length && !(full && !guar) ? '<span class="rep-sub">' + esc(parts.join(' · ')) + '</span>' : ''), full, state:full ? 'full' : 'settled'};
     }
     const dated = open.filter(p=> p.dueDate).sort((a,b)=> a.dueDate.localeCompare(b.dueDate));
     const late = !f.cancelled && dated.some(p=> daysUntil(p.dueDate) < 0);
@@ -4578,7 +4611,7 @@
       const what = paymentAmount(nx) > 0 ? paymentMoney(nx) : (hasPct(nx) ? Number(nx.percent) + '%' : '');
       parts.push('next ' + shortDate(nx.dueDate) + (what ? ' · ' + what : ''));
     }else parts.push('no due date yet');
-    return {html:badge + '<span class="rep-sub">' + esc(parts.join(' · ')) + '</span>', full:false};
+    return {html:badge + '<span class="rep-sub">' + esc(parts.join(' · ')) + '</span>', full:false, state:late ? 'overdue' : 'open'};
   }
   function reportRowHtml(f, alt){
     return '<tr class="' + (alt ? 'alt' : '') + (f.cancelled ? ' cx' : '') + '">' +
@@ -4612,7 +4645,7 @@
 
     const basisText = {arrival:'Arriving', overlap:'Traveling', departure:'Departing'}[$('repBasis').value];
     const company = sel.value;
-    const sub = basisText + ' · ' + reportPeriodText() + (company ? ' · ' + company : '');
+    const sub = [basisText + ' · ' + reportPeriodText(), company, REP_RECONF[$('repReconf').value], REP_PAY[$('repPay').value]].filter(Boolean).join(' · ');
 
     let body;
     if(!list.length){
@@ -4728,7 +4761,7 @@
   });
   $('repMonth').addEventListener('change', ()=>{ setReportMonth($('repMonth').value); renderReport(); });
   ['repFrom','repTo'].forEach(id=> $(id).addEventListener('change', ()=>{ $('repMonth').value = ''; renderReport(); }));
-  ['repBasis','repCompany','repGroup','repIncActive','repIncArchived','repIncCancelled'].forEach(id=> $(id).addEventListener('change', renderReport));
+  ['repBasis','repCompany','repGroup','repIncActive','repIncArchived','repIncCancelled','repReconf','repPay'].forEach(id=> $(id).addEventListener('change', renderReport));
   $('repPdfBtn').addEventListener('click', downloadReportPdf);
 
   function render(){
