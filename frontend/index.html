@@ -329,7 +329,13 @@
   .rep-band h1{ margin:6px 0 0; font-size:26px; font-weight:800; line-height:1.2; }
   .rep-band .sub{ margin-top:6px; font-size:12.5px; opacity:.8; }
   .rep-band .meta{ text-align:right; font-size:11.5px; opacity:.8; line-height:1.6; white-space:nowrap; }
-  .rep-kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:16px 0; }
+  .rep-kpis{ display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin:16px 0; }
+  .rep-kpi .num .of{ font-size:14px; font-weight:700; color:var(--ink-soft); }
+  .rep-st{ display:inline-block; font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .rep-st.ok{ background:var(--green-soft); color:var(--green); }
+  .rep-st.warn{ background:var(--amber-soft); color:var(--amber); }
+  .rep-st.bad{ background:var(--red-soft); color:var(--red); }
+  .rep-sub{ font-size:10.5px; color:var(--ink-soft); margin-top:2px; }
   .rep-kpi{ background:var(--sky100); border-radius:14px; padding:12px 16px; }
   .rep-kpi .num{ font-size:22px; font-weight:800; color:var(--ink); line-height:1.1; }
   .rep-kpi .lbl{ font-size:10.5px; font-weight:800; letter-spacing:.4px; text-transform:uppercase; color:var(--teal); margin-top:4px; }
@@ -344,7 +350,6 @@
   .rep-table .ochip{ display:inline-block; font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:var(--teal-soft); color:var(--teal); }
   .rep-table .ochip.dubai{ background:var(--sand-soft); color:var(--sand); }
   .rep-table .xl{ color:var(--ink-soft); font-weight:600; }
-  .rep-hotel{ white-space:nowrap; }
   .rep-hotel + .rep-hotel{ margin-top:2px; }
   .rep-hotel .hd{ color:var(--ink-soft); }
   .rep-hotel .tag{ font-size:9.5px; font-weight:800; color:var(--amber); background:var(--amber-soft); border-radius:999px; padding:1px 6px; margin-left:4px; }
@@ -4536,6 +4541,44 @@
         (when ? ' <span class="hd">' + esc(when) + '</span>' : '') + (isBubble(b) ? '<span class="tag">Hold</span>' : '') + '</div>';
     }).join('');
   }
+  const repBadge = (cls, text) => '<span class="rep-st ' + cls + '">' + esc(text) + '</span>';
+  // The automatic "Reconfirmation sent" task: sent, due, overdue, or none on the file.
+  function reportReconfirm(f){
+    const t = tasks.filter(x=> x.fileId === f.id && (x.autoReconfirm || x.title === RECONFIRM_TITLE));
+    if(!t.length) return {html:'<span class="xl">—</span>', done:false};
+    if(t.some(x=> x.done)) return {html:repBadge('ok', '✓ Sent'), done:true};
+    const due = t.map(x=> x.dueDate).filter(Boolean).sort()[0];
+    if(!due) return {html:repBadge('warn', 'Not sent'), done:false};
+    const late = !f.cancelled && daysUntil(due) < 0;
+    return {html:repBadge(late ? 'bad' : 'warn', late ? 'Overdue' : 'Not sent') + '<div class="rep-sub">due ' + esc(shortDate(due)) + '</div>', done:false};
+  }
+  // Money from the file's company: paid in full / guaranteed / partly paid / pending / overdue, with how much is in and what comes next.
+  function reportPayment(f){
+    const recv = payments.filter(p=> p.fileId === f.id && p.direction !== 'pay');
+    if(!recv.length) return {html:'<span class="xl">No payments</span>', full:false};
+    const sched = recv.reduce((s,p)=> s + paymentPercent(p), 0);
+    const got = round2(recv.filter(p=> p.status === 'paid').reduce((s,p)=> s + paymentPercent(p), 0));
+    const guar = round2(recv.filter(p=> p.status === 'guaranteed').reduce((s,p)=> s + paymentPercent(p), 0));
+    const open = recv.filter(p=> !paySettled(p));
+    const parts = [];
+    if(sched > 0 && got > 0) parts.push('paid ' + got + '%');
+    if(guar > 0) parts.push('guaranteed ' + guar + '%');
+    if(!open.length){
+      if(sched > 0 && sched < 99.995) parts.push(round2(100 - sched) + '% not scheduled');
+      const full = !(sched > 0 && sched < 99.995);
+      const badge = guar > 0 ? repBadge('ok', '🛡 Guaranteed') : repBadge('ok', full ? '✓ Paid in full' : '✓ Paid');
+      return {html:badge + (parts.length && !(full && !guar) ? '<div class="rep-sub">' + esc(parts.join(' · ')) + '</div>' : ''), full};
+    }
+    const dated = open.filter(p=> p.dueDate).sort((a,b)=> a.dueDate.localeCompare(b.dueDate));
+    const late = !f.cancelled && dated.some(p=> daysUntil(p.dueDate) < 0);
+    const badge = late ? repBadge('bad', 'Overdue') : repBadge('warn', (got > 0 || guar > 0) ? 'Partly paid' : 'Pending');
+    const nx = dated[0];
+    if(nx){
+      const what = paymentAmount(nx) > 0 ? paymentMoney(nx) : (hasPct(nx) ? Number(nx.percent) + '%' : '');
+      parts.push('next ' + shortDate(nx.dueDate) + (what ? ' · ' + what : ''));
+    }else parts.push('no due date yet');
+    return {html:badge + '<div class="rep-sub">' + esc(parts.join(' · ')) + '</div>', full:false};
+  }
   function reportRowHtml(f, alt){
     return '<tr class="' + (alt ? 'alt' : '') + (f.cancelled ? ' cx' : '') + '">' +
       '<td><b>' + esc(f.fileNo || '—') + '</b>' + (f.company ? ' · ' + esc(f.company) : '') + (f.cancelled ? ' <span class="xl">(cancelled)</span>' : '') + '</td>' +
@@ -4545,7 +4588,9 @@
       '<td class="nowrap">' + esc(repDate(f.arrival)) + '</td>' +
       '<td class="nowrap">' + esc(repDate(f.departure)) + '</td>' +
       '<td class="num">' + (f.pax != null && f.pax !== '' ? esc(String(f.pax)) : '') + '</td>' +
-      '<td>' + reportHotels(f) + '</td></tr>';
+      '<td>' + reportHotels(f) + '</td>' +
+      '<td>' + reportReconfirm(f).html + '</td>' +
+      '<td>' + reportPayment(f).html + '</td></tr>';
   }
   function renderReport(){
     // the company list follows the data
@@ -4559,6 +4604,8 @@
     const pax = live.reduce((s,f)=> s + (Number(f.pax) || 0), 0);
     const stays = bookings.filter(b=> liveStay(b) && live.some(f=> f.id === b.fileId)).length;
     const comps = new Set(live.map(f=> f.company).filter(Boolean)).size;
+    const reconfN = live.filter(f=> reportReconfirm(f).done).length;
+    const paidN = live.filter(f=> reportPayment(f).full).length;
     const nFiles = n => n + ' file' + (n === 1 ? '' : 's');
     $('repCount').textContent = nFiles(list.length) + ' in this report';
 
@@ -4581,13 +4628,14 @@
         order.forEach(k=>{
           const g = groups[k];
           const gp = g.filter(f=> !f.cancelled).reduce((s,f)=> s + (Number(f.pax) || 0), 0);
-          rows += '<tr class="grp"><td colspan="8">' + esc(k) + ' <span class="xl">· ' + nFiles(g.length) + (gp ? ' · ' + gp + ' pax' : '') + '</span></td></tr>';
+          rows += '<tr class="grp"><td colspan="10">' + esc(k) + ' <span class="xl">· ' + nFiles(g.length) + (gp ? ' · ' + gp + ' pax' : '') + '</span></td></tr>';
           g.forEach((f,i)=> rows += reportRowHtml(f, i % 2));
         });
       }
       body = '<table class="rep-table"><thead><tr>' +
-        '<th style="width:19%">File · Company</th><th style="width:5%">Office</th><th style="width:9%">Nationality</th><th style="width:15%">Destination</th>' +
-        '<th style="width:7%">Arrival</th><th style="width:7%">Dep.</th><th class="num" style="width:4%">Pax</th><th>Hotels / cruises</th>' +
+        '<th style="width:14%">File · Company</th><th style="width:4%">Office</th><th style="width:8%">Nationality</th><th style="width:11%">Destination</th>' +
+        '<th style="width:6.5%">Arrival</th><th style="width:6.5%">Dep.</th><th class="num" style="width:3.5%">Pax</th><th>Hotels / cruises</th>' +
+        '<th style="width:9%">Reconfirmation</th><th style="width:14%">Company payment</th>' +
         '</tr></thead><tbody>' + rows + '</tbody></table>';
     }
     const cancelledN = list.length - live.length;
@@ -4599,6 +4647,8 @@
         '<div class="rep-kpi"><div class="num">' + pax.toLocaleString() + '</div><div class="lbl">Guests (pax)</div></div>' +
         '<div class="rep-kpi"><div class="num">' + stays + '</div><div class="lbl">Hotels &amp; cruises</div></div>' +
         '<div class="rep-kpi"><div class="num">' + comps + '</div><div class="lbl">Companies</div></div>' +
+        '<div class="rep-kpi"><div class="num">' + reconfN + '<span class="of">/' + live.length + '</span></div><div class="lbl">Reconfirmed</div></div>' +
+        '<div class="rep-kpi"><div class="num">' + paidN + '<span class="of">/' + live.length + '</span></div><div class="lbl">Paid in full</div></div>' +
       '</div>' + body +
       '<div class="rep-foot"><span>' + esc(reportTitle()) + '</span><span>' + nFiles(list.length) + (cancelledN ? ' (' + cancelledN + ' cancelled, not counted above)' : '') + '</span></div>';
   }

@@ -179,11 +179,14 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  click(d.querySelector('#repOfficeChips .chip[data-office="egypt"]')); await sleep(20);
  const rep=()=>$('repSheet').textContent.replace(/\s+/g,' ');
  const repHeads=[...d.querySelectorAll('#repSheet .rep-table th')].map(x=>x.textContent.trim());
- ok('7: same general columns as the Files tab, plus hotels', JSON.stringify(repHeads)===JSON.stringify(['File · Company','Office','Nationality','Destination','Arrival','Dep.','Pax','Hotels / cruises']), JSON.stringify(repHeads));
+ ok('7: same general columns as the Files tab, plus hotels', JSON.stringify(repHeads)===JSON.stringify(['File · Company','Office','Nationality','Destination','Arrival','Dep.','Pax','Hotels / cruises','Reconfirmation','Company payment']), JSON.stringify(repHeads));
  ok('7: title says office and period', /Egypt files ·/.test(d.querySelector('#repSheet h1').textContent), d.querySelector('#repSheet h1').textContent);
  const repRow=[...d.querySelectorAll('#repSheet .rep-table tbody tr')].find(tr=>/SE100/.test(tr.textContent));
  ok('7: the Egypt file arriving in the period is listed', !!repRow);
  ok('7: its hotels are listed with city', repRow && /Ramses Hilton · Cairo/.test(repRow.textContent) && /Overlap Inn/.test(repRow.textContent), repRow && repRow.textContent);
+ const repCells=tr=>[...tr.children].map(c=>c.textContent.replace(/\s+/g,' ').trim());
+ ok('7: company payment shows pending with the next due date', repRow && /^Pending/.test(repCells(repRow)[9]) && repCells(repRow)[9].includes('next '+sd(iso(4))), repRow && repCells(repRow)[9]);
+ ok('7: reconfirmation column shows a status', repRow && /^(—|✓ Sent|Not sent|Overdue)/.test(repCells(repRow)[8]), repRow && repCells(repRow)[8]);
  ok('7: services are not listed as hotels', repRow && !/Airport transfer/.test(repRow.textContent));
  ok('7: the guest name is NOT shown', !/Secret Guest Name/.test(rep()));
  ok('7: pending/next-due columns are left out', !/Final files|Next due/.test(rep()));
