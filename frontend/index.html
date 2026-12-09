@@ -314,6 +314,44 @@
   .checkline:last-child{ border-bottom:none; }
   .status-banner{ font-size:11.5px; padding:8px 10px; border-radius:8px; margin-bottom:10px; text-align:center; }
   .status-banner.offline{ background:var(--amber-soft); color:var(--amber); }
+  /* ---------------- REPORTS ---------------- */
+  input[type=month]{ width:100%; border:1px solid var(--line); background:var(--ice); color:var(--ink); border-radius:12px; padding:10px 12px; font-size:14.5px; }
+  .rep-filters .checks{ display:flex; flex-wrap:wrap; gap:4px 18px; }
+  .rep-filters .checks .checkrow{ margin-top:6px; }
+  .rep-actions{ display:flex; gap:10px; align-items:center; margin:14px 0 12px; flex-wrap:wrap; }
+  .rep-actions .primary-btn{ width:auto; margin:0; padding:12px 20px; display:inline-flex; align-items:center; gap:8px; }
+  .rep-actions .primary-btn:disabled{ opacity:.6; cursor:wait; }
+  .rep-preview-wrap{ overflow-x:auto; -webkit-overflow-scrolling:touch; background:var(--ice); border-radius:16px; padding:14px; }
+  /* the sheet is drawn at a fixed A4-landscape width so the preview and the PDF look the same */
+  .rep-sheet{ width:1120px; margin:0 auto; background:#fff; color:var(--ink); padding:30px 34px 22px; box-shadow:0 2px 12px rgba(10,35,66,.12); border-radius:4px; font-family:'Inter','Cairo',system-ui,sans-serif; }
+  .rep-band{ background:var(--hero); color:var(--hero-fg); border-radius:16px; padding:20px 24px; display:flex; justify-content:space-between; align-items:flex-end; gap:20px; }
+  .rep-band .kicker{ font-size:11px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--gold); }
+  .rep-band h1{ margin:6px 0 0; font-size:26px; font-weight:800; line-height:1.2; }
+  .rep-band .sub{ margin-top:6px; font-size:12.5px; opacity:.8; }
+  .rep-band .meta{ text-align:right; font-size:11.5px; opacity:.8; line-height:1.6; white-space:nowrap; }
+  .rep-kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:16px 0; }
+  .rep-kpi{ background:var(--sky100); border-radius:14px; padding:12px 16px; }
+  .rep-kpi .num{ font-size:22px; font-weight:800; color:var(--ink); line-height:1.1; }
+  .rep-kpi .lbl{ font-size:10.5px; font-weight:800; letter-spacing:.4px; text-transform:uppercase; color:var(--teal); margin-top:4px; }
+  .rep-table{ width:100%; border-collapse:separate; border-spacing:0; border:1px solid var(--line); border-radius:14px; overflow:hidden; font-size:12px; }
+  .rep-table th{ text-align:left; font-size:10px; font-weight:800; letter-spacing:.3px; text-transform:uppercase; color:var(--teal); background:var(--sky100); padding:9px 10px; white-space:nowrap; }
+  .rep-table td{ padding:8px 10px; vertical-align:top; border-top:1px solid var(--line2); line-height:1.45; }
+  .rep-table tr.alt td{ background:var(--ice); }
+  .rep-table tr.grp td{ background:#fff; color:var(--teal); font-weight:800; font-size:11.5px; padding:7px 10px; }
+  .rep-table td.num, .rep-table th.num{ text-align:right; font-variant-numeric:tabular-nums; }
+  .rep-table td.dim{ color:var(--ink-soft); }
+  .rep-table td.nowrap{ white-space:nowrap; }
+  .rep-table .ochip{ display:inline-block; font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:var(--teal-soft); color:var(--teal); }
+  .rep-table .ochip.dubai{ background:var(--sand-soft); color:var(--sand); }
+  .rep-table .xl{ color:var(--ink-soft); font-weight:600; }
+  .rep-hotel{ white-space:nowrap; }
+  .rep-hotel + .rep-hotel{ margin-top:2px; }
+  .rep-hotel .hd{ color:var(--ink-soft); }
+  .rep-hotel .tag{ font-size:9.5px; font-weight:800; color:var(--amber); background:var(--amber-soft); border-radius:999px; padding:1px 6px; margin-left:4px; }
+  .rep-table tr.cx td{ color:var(--ink-soft); }
+  .rep-table tr.cx td:first-child b{ text-decoration:line-through; }
+  .rep-empty{ text-align:center; color:var(--ink-soft); padding:40px 0; font-size:13px; }
+  .rep-foot{ display:flex; justify-content:space-between; margin-top:14px; font-size:10.5px; color:var(--ink-soft); }
   #printArea{ display:none; }
   @media print{
     body *{ visibility:hidden; }
@@ -426,6 +464,7 @@
   <button data-view="cancelled">Cancelled</button>
   <button data-view="production">Production</button>
   <button data-view="calendar">Calendar</button>
+  <button data-view="reports">Reports</button>
 </nav>
 
 <main>
@@ -580,6 +619,53 @@
     <div class="cal-grid" id="calGrid"></div>
     <div class="section-title" id="calDayTitle">Today</div>
     <div id="calDayList"><div class="empty">Nothing scheduled</div></div>
+  </section>
+
+  <!-- ================= REPORTS ================= -->
+  <section class="view" id="view-reports">
+    <div class="card rep-filters">
+      <div class="section-title" style="margin-top:0;">Build a report</div>
+      <label>Office</label>
+      <div class="chips" id="repOfficeChips" style="margin-bottom:0;">
+        <div class="chip active" data-office="all">All</div>
+        <div class="chip" data-office="egypt">Egypt</div>
+        <div class="chip" data-office="dubai">Dubai</div>
+      </div>
+      <div class="row3">
+        <div><label for="repMonth">Month</label><input type="month" id="repMonth"></div>
+        <div><label for="repFrom">From</label><input type="date" id="repFrom"></div>
+        <div><label for="repTo">To</label><input type="date" id="repTo"></div>
+      </div>
+      <div class="row2">
+        <div><label for="repBasis">Files that</label>
+          <select id="repBasis">
+            <option value="arrival">Arrive in the period</option>
+            <option value="overlap">Are traveling at any time in the period</option>
+            <option value="departure">Depart in the period</option>
+          </select></div>
+        <div><label for="repCompany">Company</label><select id="repCompany"><option value="">All companies</option></select></div>
+      </div>
+      <div class="row2">
+        <div><label for="repGroup">Group rows</label>
+          <select id="repGroup">
+            <option value="none">No grouping</option>
+            <option value="company">By company</option>
+            <option value="nationality">By nationality</option>
+            <option value="month">By month</option>
+          </select></div>
+        <div><label>Include</label>
+          <div class="checks">
+            <div class="checkrow"><input type="checkbox" id="repIncActive" checked><span>Active</span></div>
+            <div class="checkrow"><input type="checkbox" id="repIncArchived" checked><span>Archived</span></div>
+            <div class="checkrow"><input type="checkbox" id="repIncCancelled"><span>Cancelled</span></div>
+          </div></div>
+      </div>
+    </div>
+    <div class="rep-actions">
+      <button class="primary-btn" id="repPdfBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg> Download PDF</button>
+      <span class="muted" id="repCount"></span>
+    </div>
+    <div class="rep-preview-wrap"><div class="rep-sheet" id="repSheet"></div></div>
   </section>
 </main>
 
@@ -4390,9 +4476,205 @@
   });
   $('bulkSaveBtn').addEventListener('click', bulkSave);
 
+  /* ---------------- REPORTS ---------------- */
+  // A one-page summary of the files picked by office, period, company and status, in the app's theme:
+  // the general columns of the Files tab plus the hotels/cruises booked. Downloaded as a PDF.
+  let repOffice = 'all';
+  function setReportMonth(ym){
+    const m = /^(\d{4})-(\d{2})$/.exec(ym || '');
+    if(!m) return;
+    const last = new Date(Number(m[1]), Number(m[2]), 0).getDate();
+    $('repFrom').value = ym + '-01';
+    $('repTo').value = ym + '-' + String(last).padStart(2, '0');
+  }
+  (function initReportPeriod(){
+    const now = new Date();
+    const ym = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    $('repMonth').value = ym;
+    setReportMonth(ym);
+  })();
+  function reportFiles(){
+    const from = $('repFrom').value, to = $('repTo').value, basis = $('repBasis').value, company = $('repCompany').value;
+    const incA = $('repIncActive').checked, incR = $('repIncArchived').checked, incC = $('repIncCancelled').checked;
+    const inRange = d => !!d && (!from || d >= from) && (!to || d <= to);
+    return files.filter(f=>{
+      if(f.cancelled ? !incC : (isArchived(f) ? !incR : !incA)) return false;
+      if(repOffice !== 'all' && f.country !== repOffice) return false;
+      if(company && (f.company || '') !== company) return false;
+      if(basis === 'departure') return inRange(f.departure);
+      if(basis === 'overlap'){
+        const a = f.arrival || f.departure, b = f.departure || f.arrival;
+        if(!a) return false;
+        return (!to || a <= to) && (!from || b >= from);
+      }
+      return inRange(f.arrival);
+    }).sort((a,b)=> (a.arrival||'9999').localeCompare(b.arrival||'9999') || (a.fileNo||'').localeCompare(b.fileNo||'', undefined, {numeric:true}));
+  }
+  // Day, month and year, so a report read months later is still clear: "5 Jan 2027"
+  const longDate = s => { const d = new Date((s||'') + 'T00:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}); };
+  function repDate(s){
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+    return m ? Number(m[3]) + ' ' + MON[Number(m[2]) - 1] + " '" + m[1].slice(2) : '';
+  }
+  function reportPeriodText(){
+    const from = $('repFrom').value, to = $('repTo').value;
+    const m = /^(\d{4})-(\d{2})-01$/.exec(from || '');
+    if(m && to === m[1] + '-' + m[2] + '-' + String(new Date(Number(m[1]), Number(m[2]), 0).getDate()).padStart(2, '0')) return monthLabel(from);
+    if(from && to) return longDate(from) + ' – ' + longDate(to);
+    if(from) return 'From ' + longDate(from);
+    if(to) return 'Until ' + longDate(to);
+    return 'All dates';
+  }
+  const reportTitle = () => (repOffice === 'all' ? 'All files' : officeName(repOffice) + ' files') + ' · ' + reportPeriodText();
+  function reportHotels(f){
+    const stays = bookings.filter(b=> b.fileId === f.id && liveStay(b)).sort((a,b)=> (stayIn(a)||'9999').localeCompare(stayIn(b)||'9999'));
+    if(!stays.length) return '<span class="xl">—</span>';
+    return stays.map(b=>{
+      const i = stayIn(b), o = stayOut(b);
+      const when = i && o ? rangeShort(i, o) : (i ? shortDate(i) : (o ? '→ ' + shortDate(o) : ''));
+      return '<div class="rep-hotel">' + typeIcon(b.type) + ' <b>' + esc(b.name || typeLabel(b.type)) + '</b>' + (b.city ? ' · ' + esc(b.city) : '') +
+        (when ? ' <span class="hd">' + esc(when) + '</span>' : '') + (isBubble(b) ? '<span class="tag">Hold</span>' : '') + '</div>';
+    }).join('');
+  }
+  function reportRowHtml(f, alt){
+    return '<tr class="' + (alt ? 'alt' : '') + (f.cancelled ? ' cx' : '') + '">' +
+      '<td><b>' + esc(f.fileNo || '—') + '</b>' + (f.company ? ' · ' + esc(f.company) : '') + (f.cancelled ? ' <span class="xl">(cancelled)</span>' : '') + '</td>' +
+      '<td><span class="ochip' + (f.country === 'dubai' ? ' dubai' : '') + '">' + (f.country === 'dubai' ? 'AE' : 'EG') + '</span></td>' +
+      '<td class="dim">' + esc(natOf(f)) + '</td>' +
+      '<td>' + esc(destSummary(f, true)) + '</td>' +
+      '<td class="nowrap">' + esc(repDate(f.arrival)) + '</td>' +
+      '<td class="nowrap">' + esc(repDate(f.departure)) + '</td>' +
+      '<td class="num">' + (f.pax != null && f.pax !== '' ? esc(String(f.pax)) : '') + '</td>' +
+      '<td>' + reportHotels(f) + '</td></tr>';
+  }
+  function renderReport(){
+    // the company list follows the data
+    const sel = $('repCompany'), cur = sel.value;
+    const companies = [...new Set(files.map(f=> f.company).filter(Boolean))].sort((a,b)=> a.localeCompare(b));
+    sel.innerHTML = '<option value="">All companies</option>' + companies.map(c=> '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+    sel.value = companies.includes(cur) ? cur : '';
+
+    const list = reportFiles();
+    const live = list.filter(f=> !f.cancelled);
+    const pax = live.reduce((s,f)=> s + (Number(f.pax) || 0), 0);
+    const stays = bookings.filter(b=> liveStay(b) && live.some(f=> f.id === b.fileId)).length;
+    const comps = new Set(live.map(f=> f.company).filter(Boolean)).size;
+    const nFiles = n => n + ' file' + (n === 1 ? '' : 's');
+    $('repCount').textContent = nFiles(list.length) + ' in this report';
+
+    const basisText = {arrival:'Arriving', overlap:'Traveling', departure:'Departing'}[$('repBasis').value];
+    const company = sel.value;
+    const sub = basisText + ' · ' + reportPeriodText() + (company ? ' · ' + company : '');
+
+    let body;
+    if(!list.length){
+      body = '<div class="rep-empty">No files match these filters.</div>';
+    }else{
+      const mode = $('repGroup').value;
+      let rows = '';
+      if(mode === 'none'){
+        list.forEach((f,i)=> rows += reportRowHtml(f, i % 2));
+      }else{
+        const groups = {}, order = [];
+        list.forEach(f=>{ const k = groupKeyFor(f, mode); if(!(k in groups)){ groups[k] = []; order.push(k); } groups[k].push(f); });
+        if(mode !== 'month') order.sort((a,b)=> a.localeCompare(b));
+        order.forEach(k=>{
+          const g = groups[k];
+          const gp = g.filter(f=> !f.cancelled).reduce((s,f)=> s + (Number(f.pax) || 0), 0);
+          rows += '<tr class="grp"><td colspan="8">' + esc(k) + ' <span class="xl">· ' + nFiles(g.length) + (gp ? ' · ' + gp + ' pax' : '') + '</span></td></tr>';
+          g.forEach((f,i)=> rows += reportRowHtml(f, i % 2));
+        });
+      }
+      body = '<table class="rep-table"><thead><tr>' +
+        '<th style="width:19%">File · Company</th><th style="width:5%">Office</th><th style="width:9%">Nationality</th><th style="width:15%">Destination</th>' +
+        '<th style="width:7%">Arrival</th><th style="width:7%">Dep.</th><th class="num" style="width:4%">Pax</th><th>Hotels / cruises</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table>';
+    }
+    const cancelledN = list.length - live.length;
+    $('repSheet').innerHTML =
+      '<div class="rep-band"><div><div class="kicker">Files report</div><h1>' + esc(reportTitle()) + '</h1><div class="sub">' + esc(sub) + '</div></div>' +
+      '<div class="meta">Generated<br>' + esc(longDate(todayStr())) + '</div></div>' +
+      '<div class="rep-kpis">' +
+        '<div class="rep-kpi"><div class="num">' + live.length + '</div><div class="lbl">Files</div></div>' +
+        '<div class="rep-kpi"><div class="num">' + pax.toLocaleString() + '</div><div class="lbl">Guests (pax)</div></div>' +
+        '<div class="rep-kpi"><div class="num">' + stays + '</div><div class="lbl">Hotels &amp; cruises</div></div>' +
+        '<div class="rep-kpi"><div class="num">' + comps + '</div><div class="lbl">Companies</div></div>' +
+      '</div>' + body +
+      '<div class="rep-foot"><span>' + esc(reportTitle()) + '</span><span>' + nFiles(list.length) + (cancelledN ? ' (' + cancelledN + ' cancelled, not counted above)' : '') + '</span></div>';
+  }
+  function loadScriptOnce(src, ready){
+    if(ready()) return Promise.resolve();
+    return new Promise((res, rej)=>{
+      const el = document.createElement('script');
+      el.src = src;
+      el.onload = ()=> ready() ? res() : rej(new Error('Not loaded: ' + src));
+      el.onerror = ()=> rej(new Error('Could not load ' + src));
+      document.head.appendChild(el);
+    });
+  }
+  // The preview is captured as a picture and laid on an A4 landscape page. It is shrunk to fit one page;
+  // only when that would make it unreadably small does it continue on more pages, cut between rows.
+  async function downloadReportPdf(){
+    const btn = $('repPdfBtn');
+    if(btn.disabled) return;
+    btn.disabled = true;
+    try{
+      await Promise.all([
+        loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', ()=> !!window.html2canvas),
+        loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', ()=> !!(window.jspdf && window.jspdf.jsPDF))
+      ]);
+      if(document.fonts && document.fonts.ready) await document.fonts.ready;
+      const sheet = $('repSheet');
+      const canvas = await window.html2canvas(sheet, {scale:2, backgroundColor:'#ffffff', logging:false});
+      const pdf = new window.jspdf.jsPDF({orientation:'landscape', unit:'mm', format:'a4', compress:true});
+      const margin = 6, aw = pdf.internal.pageSize.getWidth() - margin * 2, ah = pdf.internal.pageSize.getHeight() - margin * 2;
+      const pxPerMm = canvas.width / aw, fullH = canvas.height / pxPerMm;
+      if(fullH <= ah){
+        pdf.addImage(canvas, 'JPEG', margin, margin, aw, fullH, undefined, 'FAST');
+      }else if(fullH * 0.6 <= ah){
+        const w = aw * ah / fullH;
+        pdf.addImage(canvas, 'JPEG', margin + (aw - w) / 2, margin, w, ah, undefined, 'FAST');
+      }else{
+        const k = canvas.height / sheet.offsetHeight, top = sheet.getBoundingClientRect().top;
+        const cuts = [...sheet.querySelectorAll('.rep-table tr')].map(tr=> (tr.getBoundingClientRect().top - top) * k);
+        const pageH = ah * pxPerMm;
+        for(let y = 0, first = true; y < canvas.height - 1; first = false){
+          let end = Math.min(canvas.height, y + pageH);
+          if(end < canvas.height){ const c = cuts.filter(v=> v > y + 40 && v <= end).pop(); if(c) end = c; }
+          const part = document.createElement('canvas');
+          part.width = canvas.width; part.height = Math.ceil(end - y);
+          const ctx = part.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, part.width, part.height);
+          ctx.drawImage(canvas, 0, y, canvas.width, part.height, 0, 0, canvas.width, part.height);
+          if(!first) pdf.addPage();
+          pdf.addImage(part, 'JPEG', margin, margin, aw, part.height / pxPerMm, undefined, 'FAST');
+          y = end;
+        }
+      }
+      const name = reportTitle().replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'report';
+      await saveBlob(name + '.pdf', pdf.output('blob'));
+      showToast('Report downloaded.');
+    }catch(e){
+      if(!(e && e.code === 'declined')) showToast("Couldn't make the PDF — check your internet connection and try again.");
+    }finally{
+      btn.disabled = false;
+    }
+  }
+  document.querySelectorAll('#repOfficeChips .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('#repOfficeChips .chip').forEach(x=> x.classList.remove('active'));
+      c.classList.add('active');
+      repOffice = c.dataset.office;
+      renderReport();
+    });
+  });
+  $('repMonth').addEventListener('change', ()=>{ setReportMonth($('repMonth').value); renderReport(); });
+  ['repFrom','repTo'].forEach(id=> $(id).addEventListener('change', ()=>{ $('repMonth').value = ''; renderReport(); }));
+  ['repBasis','repCompany','repGroup','repIncActive','repIncArchived','repIncCancelled'].forEach(id=> $(id).addEventListener('change', renderReport));
+  $('repPdfBtn').addEventListener('click', downloadReportPdf);
+
   function render(){
-    if(!contactDatesChecked && files.length && tasks.length){ contactDatesChecked = true; backfillContactGuestDates(); }
-    if(!reconfirmChecked && allDataLoaded()){ reconfirmChecked = true; if(files.length) backfillReconfirmTasks(); }
+    if(!contactDatesChecked && files.length && tasks.length){ contactDatesChecked = true; backfillContactGuestDates(); }    if(!reconfirmChecked && allDataLoaded()){ reconfirmChecked = true; if(files.length) backfillReconfirmTasks(); }
     renderDashboard();
     renderFiles();
     renderArchive();
@@ -4400,6 +4682,7 @@
     renderProduction();
     renderCalendar();
     renderFollowups();
+    renderReport();
     if(currentDetailFileId && $('overlayFileDetail').classList.contains('open')) renderDetail();
   }
 

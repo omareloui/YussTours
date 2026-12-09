@@ -168,6 +168,32 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  $('fabBtn').click(); set('fFileNo','S-261126');
  ok('6: file-number rules still pick the country', d.querySelector('#overlayFileForm .seg-country.active').dataset.val==='dubai'); $('overlayFileForm').classList.remove('open');
  ok('6: archive and cancelled lists are tables too', !!d.querySelector('#archiveList .empty, #archiveList .tbl') && !!d.querySelector('#cancelledList .empty, #cancelledList .tbl'));
- ok('6: all 7 tabs present', d.querySelectorAll('nav.tabs button').length===7);
+ ok('6: all 8 tabs present', d.querySelectorAll('nav.tabs button').length===8);
+
+ // ================= 7. REPORTS =================
+ d.querySelector('nav.tabs button[data-view="reports"]').click(); await sleep(30);
+ ok('7: reports view opens', $('view-reports').classList.contains('active'));
+ ok('7: period defaults to this month', /^\d{4}-\d{2}-01$/.test($('repFrom').value) && $('repMonth').value===$('repFrom').value.slice(0,7));
+ set('repFrom',iso(5)); set('repTo',iso(30));   // SE100 arrives on day 10; SE200 (today) stays out
+ ok('7: picking dates by hand clears the month', $('repMonth').value==='');
+ click(d.querySelector('#repOfficeChips .chip[data-office="egypt"]')); await sleep(20);
+ const rep=()=>$('repSheet').textContent.replace(/\s+/g,' ');
+ const repHeads=[...d.querySelectorAll('#repSheet .rep-table th')].map(x=>x.textContent.trim());
+ ok('7: same general columns as the Files tab, plus hotels', JSON.stringify(repHeads)===JSON.stringify(['File · Company','Office','Nationality','Destination','Arrival','Dep.','Pax','Hotels / cruises']), JSON.stringify(repHeads));
+ ok('7: title says office and period', /Egypt files ·/.test(d.querySelector('#repSheet h1').textContent), d.querySelector('#repSheet h1').textContent);
+ const repRow=[...d.querySelectorAll('#repSheet .rep-table tbody tr')].find(tr=>/SE100/.test(tr.textContent));
+ ok('7: the Egypt file arriving in the period is listed', !!repRow);
+ ok('7: its hotels are listed with city', repRow && /Ramses Hilton · Cairo/.test(repRow.textContent) && /Overlap Inn/.test(repRow.textContent), repRow && repRow.textContent);
+ ok('7: services are not listed as hotels', repRow && !/Airport transfer/.test(repRow.textContent));
+ ok('7: the guest name is NOT shown', !/Secret Guest Name/.test(rep()));
+ ok('7: pending/next-due columns are left out', !/Final files|Next due/.test(rep()));
+ ok('7: summary counts the guests', [...d.querySelectorAll('#repSheet .rep-kpi')].some(k=>/Guests/.test(k.textContent) && k.querySelector('.num').textContent==='12'));
+ click(d.querySelector('#repOfficeChips .chip[data-office="dubai"]')); await sleep(20);
+ ok('7: the Dubai report leaves the Egypt file out', !/SE100/.test(rep()));
+ click(d.querySelector('#repOfficeChips .chip[data-office="egypt"]')); set('repFrom',iso(40)); set('repTo',iso(60)); await sleep(20);
+ ok('7: files arriving outside the period are left out', !/SE100/.test(rep()) && /No files match/.test(rep()));
+ set('repBasis','overlap'); set('repFrom',iso(12)); set('repTo',iso(13)); await sleep(20);
+ ok('7: "traveling in the period" catches a file mid-trip', /SE100/.test(rep()));
+ ok('7: a PDF download button is there', !!$('repPdfBtn'));
 
  console.log(bad?`\n${bad} FAILED`:'\nALL LAYOUT CHECKS PASSED'); process.exit(bad?1:0); })();
