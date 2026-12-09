@@ -123,9 +123,9 @@ const idle=async()=>{ for(let i=0;i<60;i++){ await sleep(50); if(!$('bulkSaveBtn
  const row=n=>cells([...d.querySelectorAll('#filesList .tbl-row')].find(r=>cells(r)[0].startsWith(n)));
  const rows1=[...d.querySelectorAll('#filesList .tbl-row')].find(r=>cells(r)[0].startsWith('SE1001'));
  ok('the Files list has a "Company pays by" column', [...d.querySelectorAll('#filesList .tbl-head .c')].map(x=>x.textContent.trim()).includes('Company pays by'));
- ok('a file with money due shows date and amount, and is red when late', cells(rows1)[9]===sd('2026-10-20')+' · 5,000 USD' && rows1.children[9].classList.contains('red'), cells(rows1)[9]);
+ ok('a file with money due shows date and amount, and is red when late', cells(rows1)[10]===sd('2026-10-20')+' · 5,000 USD' && rows1.children[10].classList.contains('red'), cells(rows1)[10]);
  ok('a file with no payments shows a dash', row('S-261126')[9]==='—');
- ok('the late payment also flags the whole file', rows1.classList.contains('red') && /⚠1/.test(cells(rows1)[10]), cells(rows1)[10]);
+ ok('the late payment also flags the whole file', rows1.classList.contains('red') && /⚠1/.test(cells(rows1)[11]), cells(rows1)[11]);
  d.querySelector('nav.tabs button[data-view="dashboard"]').click(); await sleep(30);
  ok('and it is in the Overview To do list', [...d.querySelectorAll('#dashTodo .tbl-row')].some(r=>/Receive 100% from Julia Tours · 5,000 USD/.test(r.textContent)));
 
@@ -133,10 +133,10 @@ const idle=async()=>{ for(let i=0;i<60;i++){ await sleep(50); if(!$('bulkSaveBtn
  const pid=pays[0].id; await db.collection('payments').doc(pid).set(Object.assign({}, docs('payments')[0], {status:'paid'})); await sleep(40);
  d.querySelector('nav.tabs button[data-view="files"]').click(); await sleep(20);
  const r1=()=>[...d.querySelectorAll('#filesList .tbl-row')].find(r=>cells(r)[0].startsWith('SE1001'));
- ok('when everything is paid it says so', cells(r1())[9]==='✓ paid', cells(r1())[9]);
+ ok('when everything is paid it says so', cells(r1())[10]==='✓ paid', cells(r1())[10]);
  await db.collection('payments').doc('x1').set({fileId:a.id,direction:'receive',percent:30,amount:0,currency:'USD',dueDate:'2027-01-10',status:'pending',updatedAt:1});
  await db.collection('payments').doc('x2').set({fileId:a.id,direction:'receive',percent:70,amount:0,currency:'USD',dueDate:'2027-02-10',status:'pending',updatedAt:1}); await sleep(40);
- ok('with several instalments it shows the next one and how many more', /^.* · 1,500 USD \+1$/.test(cells(r1())[9]) && !r1().children[9].classList.contains('red'), cells(r1())[9]);
+ ok('with several instalments it shows the next one and how many more', /^.* · 1,500 USD \+1$/.test(cells(r1())[10]) && !r1().children[10].classList.contains('red'), cells(r1())[10]);
 
  // ---------- keep what you typed, then finish ----------
  d.querySelector('#bulkBtn').click();

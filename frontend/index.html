@@ -141,6 +141,9 @@
   .pill.cancelled{ background:var(--line); color:var(--ink-soft); }
   .todo{ display:inline-block; font-size:10.5px; padding:1px 7px; border-radius:999px; font-weight:700; background:var(--amber-soft); color:var(--amber); margin-right:4px; }
   .todo-ok{ color:var(--green); font-weight:700; font-size:11.5px; }
+  .rc-ok{ color:var(--green); font-weight:700; font-size:11.5px; }
+  .rc-due{ display:inline-block; background:var(--yellow-soft); color:var(--yellow); font-weight:700; font-size:11.5px; padding:2px 8px; border-radius:999px; }
+  .rc-none{ color:var(--ink-soft); }
   .ochip{ display:inline-block; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800; background:var(--sky100); color:var(--ink); }
   .ochip.dubai{ background:var(--sky200); }
 
@@ -3644,6 +3647,7 @@
     {h:'Dep.',              w:'62px',                min:62},
     {h:'Pax',               w:'30px',                min:30, cls:'num'},
     {h:'Pending',           w:'minmax(190px,2fr)',   min:190},
+    {h:'Reconfirm',         w:'78px',                min:78},
     {h:'Next due',          w:'minmax(150px,1.2fr)', min:150},
     {h:'Company pays by',   w:'minmax(125px,0.9fr)', min:125},
     {h:'Flags',             w:'minmax(70px,auto)',   min:70}
@@ -3671,6 +3675,14 @@
     const todo = pendingItems(f);
     if(!todo.length) return '<span class="todo-ok">✓ All set</span>';
     return '<span title="Missing: ' + esc(todo.join(', ')) + '">' + todo.map(t=> '<span class="todo">' + esc(t) + '</span>').join('') + '</span>';
+  }
+  // The "Reconfirmation sent" task on the file's line: "✓ Sent", or its date highlighted in yellow until it is ticked.
+  function reconfirmCell(f){
+    const t = tasks.filter(x=> x.fileId === f.id && (x.autoReconfirm || x.title === RECONFIRM_TITLE));
+    if(!t.length) return '<span class="rc-none">—</span>';
+    if(t.some(x=> x.done)) return '<span class="rc-ok">✓ Sent</span>';
+    const due = t.map(x=> x.dueDate).filter(Boolean).sort()[0];
+    return '<span class="rc-due" title="Reconfirmation not sent yet">' + esc(due ? shortDate(due) : 'Not sent') + '</span>';
   }
   // Date of the next open payment due from the client ('' when none)
   function nextClientPayDate(f){
@@ -3706,9 +3718,9 @@
         esc(destSummary(f, true)),
         esc(shortDate(f.arrival)), esc(shortDate(f.departure)),
         f.pax != null ? String(f.pax) : '',
-        pendingCell(f), esc(nextText), moneyText(cp.text), pills
+        pendingCell(f), reconfirmCell(f), esc(nextText), moneyText(cp.text), pills
       ],
-      cellCls: [null, null, 'dim', null, null, null, null, null, (next && next.overdue && !f.cancelled) ? 'red' : 'dim', cp.cls, null]
+      cellCls: [null, null, 'dim', null, null, null, null, null, null, (next && next.overdue && !f.cancelled) ? 'red' : 'dim', cp.cls, null]
     };
   }
   function wireFileCards(containerId){

@@ -49,6 +49,8 @@ const tick=async(no, on)=>{ await openFile(no); const box=rowFor('#detailTasks',
  await edit('SE-NEW'); set('fArrival',iso(35)); set('fDeparture',iso(40)); await save();
  ok('new file: moving the arrival moves the task (no duplicate)', recon(nf.id).length===1 && recon(nf.id)[0].dueDate===iso(14), JSON.stringify(recon(nf.id)));
  ok('new file: it is listed in the file', /Reconfirmation sent/.test((await openFile('SE-NEW'), $('detailTasks').textContent)));
+ const rcCell=no=>rowFor('#filesList',no).children[8];
+ ok('files list: the Reconfirm column shows the due date in yellow until it is sent', !!rcCell('SE-NEW').querySelector('.rc-due') && /\d+ [A-Z][a-z]{2}/.test(rcCell('SE-NEW').textContent), rcCell('SE-NEW').innerHTML);
 
  // ---- linked files ----
  $('fabBtn').click(); set('fFileNo','S-LINK1'); set('fCompany','New Co'); set('fArrival',iso(33)); set('fDeparture',iso(37)); set('fPax','2');
@@ -60,6 +62,7 @@ const tick=async(no, on)=>{ await openFile(no); const box=rowFor('#detailTasks',
 
  await tick('SE-NEW', true);
  ok('link: ticking it on one file ticks it on the other', recon(nf.id)[0].done===true && recon(lf.id)[0].done===true, JSON.stringify([recon(nf.id)[0], recon(lf.id)[0]]));
+ ok('files list: once ticked the Reconfirm column says "Sent"', rcCell('SE-NEW').textContent.trim()==='✓ Sent' && rcCell('S-LINK1').textContent.trim()==='✓ Sent', rcCell('SE-NEW').textContent);
  ok('link: ...and the other file\'s history says so', docs('history').some(h=>h.fileId===lf.id && /Task done: Reconfirmation sent \(from linked file SE-NEW/.test(h.text)));
  await tick('S-LINK1', false);
  ok('link: unticking it on the other one unticks both', recon(nf.id)[0].done===false && recon(lf.id)[0].done===false);

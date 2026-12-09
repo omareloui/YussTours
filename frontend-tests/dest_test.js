@@ -186,7 +186,7 @@ const closeAll=()=>d.querySelectorAll('.overlay.open').forEach(o=>o.classList.re
  const a=fileNo('SE-L1'), b=fileNo('S-LINK');
  ok('L: the link is saved on BOTH files', a.linkedFileId===b.id && b.linkedFileId===a.id && a.linkSync===true && b.linkSync===true);
  ok('L: both files get a history note', docs('history').some(h=>h.fileId===a.id && /Linked to S-LINK/.test(h.text)) && docs('history').some(h=>h.fileId===b.id && /Linked to SE-L1/.test(h.text)));
- ok('L: linked files carry a link icon in the list', !!rowFor('#filesList','SE-L1').children[10].querySelector('.pill.link svg') && !!rowFor('#filesList','S-LINK').children[10].querySelector('.pill.link svg'));
+ ok('L: linked files carry a link icon in the list', !!rowFor('#filesList','SE-L1').children[11].querySelector('.pill.link svg') && !!rowFor('#filesList','S-LINK').children[11].querySelector('.pill.link svg'));
  await openFile('S-LINK');
  ok('L: detail shows the linked file', /Linked file:\s*SE-L1 · Link Co \(Egypt office\)/.test($('detailMeta').textContent.replace(/\s+/g,' ')), $('detailMeta').textContent.replace(/\s+/g,' ').slice(0,300));
  click($('linkedFileLink')); await sleep(60);

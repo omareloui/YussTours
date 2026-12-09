@@ -45,7 +45,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  // ================= 1. FILES LIST: one spreadsheet line per file =================
  $('overlayFileDetail').classList.remove('open'); d.querySelector('nav.tabs button[data-view="files"]').click(); await sleep(30);
  ok('1: files are table rows, not cards', tblRows('#filesList').length===1 && !d.querySelector('#filesList .card'));
- ok('1: column headings', JSON.stringify(heads('#filesList'))===JSON.stringify(['File · Company','Office','Nationality','Destination','Arrival','Dep.','Pax','Pending','Next due','Company pays by','Flags']), JSON.stringify(heads('#filesList')));
+ ok('1: column headings', JSON.stringify(heads('#filesList'))===JSON.stringify(['File · Company','Office','Nationality','Destination','Arrival','Dep.','Pax','Pending','Reconfirm','Next due','Company pays by','Flags']), JSON.stringify(heads('#filesList')));
  const r = tblRows('#filesList')[0], c = cells(r);
  ok('1: file number first, company next to it', c[0]==='SE100 · Julia Tours', c[0]);
  ok('1: the guest name is NOT shown', !/Secret Guest Name/.test(d.querySelector('#filesList').textContent));
@@ -53,8 +53,8 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  ok('1: arrival and departure on the same line', c[4]===sd(ARR) && c[5]===sd(DEP), c[4]+' / '+c[5]);
  ok('1: pax', c[6]==='12');
  ok('1: pending shows missing checklist items, never the visa', /Intl\. flight/.test(c[7]) && /Contact/.test(c[7]) && /Final files/.test(c[7]) && !/Visa/i.test(c[7]) && !/Ramses Hilton/.test(c[7]), c[7]);
- ok('1: next due is the overdue task, in red', /^⚠ Task: Old task · /.test(c[8]) && r.children[8].classList.contains('red'), c[8]);
- ok('1: flags show overdue count and overlap', /⚠\d/.test(c[10]) && /⇄/.test(c[10]), c[10]);
+ ok('1: next due is the overdue task, in red', /^⚠ Task: Old task · /.test(c[9]) && r.children[9].classList.contains('red'), c[9]);
+ ok('1: flags show overdue count and overlap', /⚠\d/.test(c[11]) && /⇄/.test(c[11]), c[11]);
  ok('1: the row is marked red (overdue)', r.classList.contains('red'));
  ok('1: first column is pinned (sticky) for sideways scrolling', r.children[0].classList.contains('s'));
  click(r); await sleep(80);
@@ -70,7 +70,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  $('sortSel').value='clientPay'; $('sortSel').dispatchEvent(new w.Event('change',{bubbles:true})); await sleep(30);
  ok('1: sort by client payment puts the file with a payment due first', cells(tblRows('#filesList')[0])[0].startsWith('SE100'), cells(tblRows('#filesList')[0])[0]);
  $('sortSel').value='arrival'; $('sortSel').dispatchEvent(new w.Event('change',{bubbles:true})); await sleep(30);
- ok('1: pending group is flagged "Grp" with a yellow row', /Grp/.test(cells(rowFor('#filesList','SE200'))[10]) && rowFor('#filesList','SE200').classList.contains('yellow'));
+ ok('1: pending group is flagged "Grp" with a yellow row', /Grp/.test(cells(rowFor('#filesList','SE200'))[11]) && rowFor('#filesList','SE200').classList.contains('yellow'));
  // grouping
  click(d.querySelector('#groupChips [data-group="company"]')); await sleep(30);
  const groups=[...d.querySelectorAll('#filesList .tbl-group')].map(g=>g.textContent.replace(/\s+/g,' ').trim());
