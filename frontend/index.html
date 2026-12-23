@@ -730,7 +730,7 @@
     <datalist id="linkFileList"></datalist>
     <div class="field-hint" id="linkHint"></div>
     <div class="checkrow" id="linkSyncRow" style="display:none;"><input type="checkbox" id="fLinkSync" checked><span>Edit both files at once</span></div>
-    <div class="field-hint" id="linkSyncHint" style="display:none;">Saving here also updates the linked file's company, nationality, guests, guest list, travel-agent info, handled-by and destinations. Each file keeps its own file number, dates, flights, contact number, invoice, bookings and deadlines. Payments from the company and the "Reconfirmation sent" task are always mirrored between linked files.</div>
+    <div class="field-hint" id="linkSyncHint" style="display:none;">Saving here also updates the linked file's company, company contact, nationality, guests, lead guest contact, guest list, travel-agent info and handled-by. Each file keeps its own file number, destination, dates, flights, invoice, bookings and deadlines. Payments from the company and the "Reconfirmation sent" task are always mirrored between linked files.</div>
 
     <div id="arrDepBlock">
       <div class="row2">
@@ -1188,6 +1188,7 @@
     const o = files.find(x=>x.id===f.linkedFileId);
     if(!o || o.cancelled) return true;
     if(leg.code === f.country) return true;
+    if(!fileLegs(o).some(l=>l.code===leg.code)) return true;   // only this file has that country
     if(leg.code === o.country) return false;
     return f.id < o.id;
   }
@@ -2052,8 +2053,8 @@
   }
 
   // What "edit both files at once" copies across. Everything else stays separate per file:
-  // file number, office, dates, flights, contact number, invoice, payments, bookings, deadlines, checklist.
-  const SHARED_KEYS = ['company','companyNationality','companyPhone','companyEmail','guestName','guestList','pax','bookingType','groupStatus','hasTA','taName','handledBy','destMode','destinations'];
+  // file number, office, destination, dates, flights, invoice, payments, bookings, deadlines, checklist.
+  const SHARED_KEYS = ['company','companyNationality','companyPhone','companyEmail','guestName','guestContact','guestList','pax','bookingType','groupStatus','hasTA','taName','handledBy'];
   const sameValue = (a, b) => JSON.stringify(a == null ? null : a) === JSON.stringify(b == null ? null : b);
 
   // Every country outside Egypt/Dubai gets a "Contact guest" task due on the day the guests ARRIVE there,
@@ -2068,16 +2069,16 @@
   }
   async function syncContactGuestTasks(fileId, f){
     const wanted = (f.destMode === 'combined' ? (f.destinations || []).map(d=>d.code) : []).filter(c=>!isMainDest(c));
-    const pairId = (f.linkedFileId && f.linkSync) ? f.linkedFileId : null;      // a linked pair shares one trip
-    const known = tasks.filter(t=>t.autoDest && (t.fileId===fileId || t.fileId===pairId));
-    for(const t of known){ if(!t.done && !wanted.includes(t.autoDest)) await deleteDoc('tasks', t.id); }   // country was taken off
+    const pairId = f.linkedFileId || null;      // a linked pair needs only one task per country
+    const own = tasks.filter(t=>t.autoDest && t.fileId===fileId);
+    const pair = pairId ? tasks.filter(t=>t.autoDest && t.fileId===pairId) : [];
+    for(const t of own){ if(!t.done && !wanted.includes(t.autoDest)) await deleteDoc('tasks', t.id); }   // country was taken off this file
     for(const code of wanted){
       const due = legArrival(f, code);
-      const existing = known.filter(t=>t.autoDest===code);
-      if(!existing.length){
+      const mine = own.filter(t=>t.autoDest===code);
+      if(mine.length){ for(const t of mine) await refreshAutoDue(t, due); }
+      else if(!pair.some(t=>t.autoDest===code)){
         await saveDoc('tasks', null, {fileId, title:'Contact guest', note:destName(code), done:false, dueDate:due, autoDue:due, autoDest:code, updatedAt:Date.now()});
-      }else{
-        for(const t of existing) await refreshAutoDue(t, due);
       }
     }
   }
@@ -2182,10 +2183,8 @@
         const patch = {linkedFileId:fileId, linkSync:!!data.linkSync};
         const changed = [];
         if(data.linkSync){
+          // Dates and destinations are never copied: each file number belongs to its own destination and dates.
           SHARED_KEYS.forEach(k=>{ if(!sameValue(partner[k], data[k])){ patch[k] = data[k]; changed.push(k); } });
-          if(data.destMode === 'combined' && Array.isArray(data.destinations) && data.destinations.length >= 2){
-            patch.arrival = data.arrival; patch.departure = data.departure;      // the span of the whole trip
-          }
         }
         if(partner.linkedFileId !== fileId || !!partner.linkSync !== !!data.linkSync || changed.length){
           const pd = Object.assign({}, partner, patch, {updatedAt:Date.now()}); delete pd.id;

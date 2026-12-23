@@ -194,11 +194,12 @@ const closeAll=()=>d.querySelectorAll('.overlay.open').forEach(o=>o.classList.re
  closeAll();
 
  // edit once, both updated
- await edit('SE-L1'); set('fPax','15'); set('fClient','Ana & Luis'); set('fCompanyPhone','+34 600'); await save();
+ await edit('SE-L1'); set('fPax','15'); set('fClient','Ana & Luis'); set('fCompanyPhone','+34 600'); set('fGuestContact','333'); await save();
  const b2=fileNo('S-LINK');
  ok('L: shared details reach the other file (pax, guest, company phone)', b2.pax===15 && b2.guestName==='Ana & Luis' && b2.companyPhone==='+34 600', JSON.stringify([b2.pax,b2.guestName,b2.companyPhone]));
- ok('L: separate things stay separate (number, dates, contact number, invoice)', b2.fileNo==='S-LINK' && b2.arrival===iso(26) && b2.guestContact==='222' && b2.invoiceTotal===7000 && b2.country==='dubai', JSON.stringify([b2.fileNo,b2.arrival,b2.guestContact,b2.invoiceTotal,b2.country]));
- ok('L: ...and the first file kept its own too', fileNo('SE-L1').guestContact==='111' && fileNo('SE-L1').invoiceTotal===5000);
+ ok('L: the lead guest contact is shared too', b2.guestContact==='333', b2.guestContact);
+ ok('L: separate things stay separate (number, dates, destination, invoice)', b2.fileNo==='S-LINK' && b2.arrival===iso(26) && b2.departure===iso(30) && b2.invoiceTotal===7000 && b2.country==='dubai' && (b2.destMode||'dubai')==='dubai', JSON.stringify([b2.fileNo,b2.arrival,b2.invoiceTotal,b2.country,b2.destMode]));
+ ok('L: ...and the first file kept its own too', fileNo('SE-L1').arrival===iso(20) && fileNo('SE-L1').invoiceTotal===5000);
  ok('L: you are told the other file was updated, and it logs why', /linked file was updated/.test(toast()) && docs('history').some(h=>h.fileId===b2.id && /Updated from linked file SE-L1 · Link Co/.test(h.text)), toast());
 
  // sync off
@@ -218,7 +219,9 @@ const closeAll=()=>d.querySelectorAll('.overlay.open').forEach(o=>o.classList.re
  await edit('SE-L1'); dest('combined'); chip('dubai'); chip('jordan');
  leg('egypt', iso(0), iso(2)); leg('dubai', iso(0), iso(4)); leg('jordan', iso(0), iso(6)); await save();
  const a3=fileNo('SE-L1'), b3=fileNo('S-LINK');
- ok('L: the trip (countries and dates) is copied to the linked file', b3.destMode==='combined' && b3.destinations.length===3 && b3.arrival===a3.arrival && b3.departure===a3.departure, JSON.stringify([b3.destMode,b3.destinations&&b3.destinations.length]));
+ ok('L: destinations and dates are NOT copied to the linked file', b3.destMode!=='combined' && b3.country==='dubai' && b3.arrival===iso(26) && b3.departure===iso(30), JSON.stringify([b3.destMode,b3.arrival,b3.departure]));
+ await edit('S-LINK'); dest('combined'); if(!chipOn('dubai')) chip('dubai'); chip('jordan'); leg('dubai', iso(0), iso(4)); leg('jordan', iso(0), iso(6)); await save();
+ ok('L: ...and editing the Dubai file\'s trip leaves the Egypt file\'s alone', fileNo('SE-L1').destinations.length===3 && fileNo('SE-L1').destinations[0].code==='egypt');
  ok('L: only ONE Contact guest task exists for Jordan across the pair', autoTasks(a3.id).concat(autoTasks(b3.id)).filter(t=>t.autoDest==='jordan').length===1);
  await edit('S-LINK'); await save();
  ok('L: ...due on that country\'s arrival day', autoTasks(a3.id).concat(autoTasks(b3.id)).find(t=>t.autoDest==='jordan').dueDate===iso(0));
