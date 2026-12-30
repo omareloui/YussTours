@@ -68,7 +68,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  $('fabBtn').click(); set('fFileNo','S-261126'); set('fCompany','Gulf Co'); set('fPax','3'); $('saveFileBtn').click(); await sleep(120);
  $('fabBtn').click(); set('fFileNo','SE200'); set('fCompany','Today Co'); set('fArrival',iso(0)); set('fPax','14');
  d.querySelector('#overlayFileForm .seg-gstatus[data-val="pending"]').click(); $('saveFileBtn').click(); await sleep(120); await dropReconfirm();
- ok('1: country comes from the number: S-… is Dubai', cells(rowFor('#filesList','S-261126'))[1]==='AE');
+ ok('1: country comes from the number: S-… is Dubai', cells(rowFor('#filesList','S-261126'))[1]==='DXB');
  ok('1: a Dubai file lists only the shared items as pending', cells(rowFor('#filesList','S-261126'))[7]==='Intl. flightContact', cells(rowFor('#filesList','S-261126'))[7]);
  $('sortSel').value='clientPay'; $('sortSel').dispatchEvent(new w.Event('change',{bubbles:true})); await sleep(30);
  ok('1: sort by client payment puts the file with a payment due first', cells(tblRows('#filesList')[0])[0].startsWith('SE100'), cells(tblRows('#filesList')[0])[0]);

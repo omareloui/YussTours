@@ -3724,7 +3724,7 @@
       cls: flags.overdue ? 'red' : (flags.groupPending ? 'yellow' : ''),
       cells: [
         '<b>' + esc(f.fileNo || '—') + '</b> · ' + esc(f.company || ''),
-        '<span class="ochip' + (f.country === 'dubai' ? ' dubai' : '') + '">' + (f.country === 'dubai' ? 'AE' : 'EG') + '</span>',
+        '<span class="ochip' + (f.country === 'dubai' ? ' dubai' : '') + '">' + (f.country === 'dubai' ? 'DXB' : 'EG') + '</span>',
         esc(natOf(f)),
         esc(destSummary(f, true)),
         esc(shortDate(f.arrival)), esc(shortDate(f.departure)),
@@ -4639,7 +4639,7 @@
   function reportRowHtml(f, alt){
     return '<tr class="' + (alt ? 'alt' : '') + (f.cancelled ? ' cx' : '') + '">' +
       '<td><b>' + esc(f.fileNo || '—') + '</b>' + (f.company ? ' · ' + esc(f.company) : '') + (f.cancelled ? ' <span class="xl">(cancelled)</span>' : '') + '</td>' +
-      '<td><span class="ochip' + (f.country === 'dubai' ? ' dubai' : '') + '">' + (f.country === 'dubai' ? 'AE' : 'EG') + '</span></td>' +
+      '<td><span class="ochip' + (f.country === 'dubai' ? ' dubai' : '') + '">' + (f.country === 'dubai' ? 'DXB' : 'EG') + '</span></td>' +
       '<td class="dim">' + esc(natOf(f)) + '</td>' +
       '<td>' + esc(destSummary(f, true)) + '</td>' +
       '<td class="nowrap">' + esc(repDate(f.arrival)) + '</td>' +

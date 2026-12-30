@@ -171,7 +171,7 @@ const closeAll=()=>d.querySelectorAll('.overlay.open').forEach(o=>o.classList.re
  await db.collection('files').doc('oldfile').set({country:'dubai', fileNo:'S-250101', company:'Old Co', arrival:iso(80), departure:iso(85), pax:2, bookingType:'individual', updatedAt:1});
  await sleep(60);
  const old=cells(rowFor('#filesList','S-250101'));
- ok('D: an older file shows its office as the destination', old[1]==='AE' && old[3]==='Dubai', JSON.stringify(old));
+ ok('D: an older file shows its office as the destination', old[1]==='DXB' && old[3]==='Dubai', JSON.stringify(old));
  await edit('S-250101'); ok('D: ...and opens with Dubai selected, no combined options', destActive()==='dubai' && $('destCombinedBlock').style.display==='none'); closeAll();
 
  // ============ LINKED FILES ============
