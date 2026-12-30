@@ -1163,7 +1163,7 @@
      Egypt / Dubai on a file means the OFFICE that handles it. Where the guests actually travel is the destination:
      Egypt, Dubai, or "combined" = one or more countries from the list below, each with its own dates when there are several. */
   const DESTINATIONS = [
-    {code:'egypt',    name:'Egypt',        flag:'EG'},
+    {code:'egypt',    name:'Egypt',        flag:'EGY'},
     {code:'dubai',    name:'Dubai',        flag:'DXB'},
     {code:'jordan',   name:'Jordan',       flag:'JO'},
     {code:'turkey',   name:'Turkey',       flag:'TR'},
@@ -3752,7 +3752,7 @@
       cls: flags.overdue ? 'red' : (flags.groupPending ? 'yellow' : ''),
       cells: [
         '<b>' + esc(f.fileNo || '—') + '</b> · ' + esc(f.company || ''),
-        '<span class="ochip' + (f.country === 'dubai' ? ' dubai' : '') + '">' + (f.country === 'dubai' ? 'DXB' : 'EG') + '</span>',
+        '<span class="ochip' + (f.country === 'dubai' ? ' dubai' : '') + '">' + (f.country === 'dubai' ? 'DXB' : 'EGY') + '</span>',
         esc(natOf(f)),
         esc(destSummary(f, true)),
         esc(shortDate(f.arrival)), esc(shortDate(f.departure)),
@@ -4672,7 +4672,7 @@
   // The report's columns. Any but the first can be hidden from the Columns chips; the choice is remembered on this browser.
   const REP_COLS = [
     {k:'file',   h:'File · Company', fixed:true, td:f=> '<td><b>' + esc(f.fileNo || '—') + '</b>' + (f.company ? ' · ' + esc(f.company) : '') + (f.cancelled ? ' <span class="xl">(cancelled)</span>' : '') + '</td>'},
-    {k:'office', h:'Office',          td:f=> '<td><span class="ochip' + (f.country === 'dubai' ? ' dubai' : '') + '">' + (f.country === 'dubai' ? 'DXB' : 'EG') + '</span></td>'},
+    {k:'office', h:'Office',          td:f=> '<td><span class="ochip' + (f.country === 'dubai' ? ' dubai' : '') + '">' + (f.country === 'dubai' ? 'DXB' : 'EGY') + '</span></td>'},
     {k:'nat',    h:'Nationality',     td:f=> '<td class="dim">' + esc(natOf(f)) + '</td>'},
     {k:'dest',   h:'Destination',     td:f=> '<td>' + esc(destSummary(f, true)) + '</td>'},
     {k:'arr',    h:'Arrival',         td:f=> '<td class="nowrap">' + esc(repDate(f.arrival)) + '</td>'},

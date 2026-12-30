@@ -52,7 +52,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  const r = tblRows('#filesList')[0], c = cells(r);
  ok('1: file number first, company next to it', c[0]==='SE100 · Julia Tours', c[0]);
  ok('1: the guest name is NOT shown', !/Secret Guest Name/.test(d.querySelector('#filesList').textContent));
- ok('1: office chip (EG / AE)', c[1]==='EG', c[1]);
+ ok('1: office chip (EGY / DXB)', c[1]==='EGY', c[1]);
  ok('1: arrival and departure on the same line', c[4]===sd(ARR) && c[5]===sd(DEP), c[4]+' / '+c[5]);
  ok('1: pax', c[6]==='12');
  const lateTodos=[...r.children[7].querySelectorAll('.todo.late')].map(x=>x.textContent);
