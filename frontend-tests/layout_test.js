@@ -192,7 +192,17 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  ok('7: its hotels are listed with city', repRow && /Ramses Hilton \(Cairo\)/.test(repRow.textContent), repRow && repRow.textContent);
  ok('7: ...but not the stay cancelled in step 3', repRow && !/Overlap Inn/.test(repRow.textContent), repRow && repRow.textContent);
  const repCells=tr=>[...tr.children].map(c=>c.textContent.replace(/\s+/g,' ').trim());
- ok('7: company payment shows pending with the next due date', repRow && /^Pending/.test(repCells(repRow)[9]) && repCells(repRow)[9].includes('next '+sd(iso(4))), repRow && repCells(repRow)[9]);
+ ok('7: company payment is short like on Files: the next due date and amount', repRow && repCells(repRow)[9].startsWith(sd(iso(4))) && !/Pending|next /.test(repCells(repRow)[9]), repRow && repCells(repRow)[9]);
+ // hiding columns
+ const colChip=k=>d.querySelector('#repColChips .chip[data-col="'+k+'"]');
+ ok('7: every column but File · Company has a chip, all shown at first', d.querySelectorAll('#repColChips .chip').length===9 && d.querySelectorAll('#repColChips .chip.active').length===9);
+ click(colChip('hotels')); await sleep(20);
+ const heads2=[...d.querySelectorAll('#repSheet .rep-table th')].map(x=>x.textContent.trim());
+ const row2=[...d.querySelectorAll('#repSheet .rep-table tbody tr')].find(tr=>/SE100/.test(tr.textContent));
+ ok('7: tapping Hotels / cruises hides that column, header and cells', !heads2.includes('Hotels / cruises') && heads2.length===9 && row2.children.length===9 && !/Ramses Hilton/.test(row2.textContent) && !colChip('hotels').classList.contains('active'), JSON.stringify(heads2));
+ ok('7: ...and the choice is remembered', JSON.parse(w.localStorage.getItem('repHiddenCols')).includes('hotels'));
+ click(colChip('hotels')); await sleep(20);
+ ok('7: tapping it again brings it back', [...d.querySelectorAll('#repSheet .rep-table th')].length===10 && colChip('hotels').classList.contains('active'));
  ok('7: reconfirmation column shows a status', repRow && /^(—|Sent|Not sent|Overdue)/.test(repCells(repRow)[8]), repRow && repCells(repRow)[8]);
  ok('7: services are not listed as hotels', repRow && !/Airport transfer/.test(repRow.textContent));
  ok('7: the guest name is NOT shown', !/Secret Guest Name/.test(rep()));
