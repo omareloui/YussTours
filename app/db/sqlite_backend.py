@@ -25,7 +25,9 @@ class SQLiteDatabase(Database):
             path = path[len("sqlite://"):]
         self._path = path
         self._conn: Optional[sqlite3.Connection] = None
-        self._lock = threading.Lock()
+        # One connection is shared by FastAPI's worker threads, so every use of it (reads included)
+        # goes through this lock; sqlite3 raises "bad parameter or other API misuse" otherwise.
+        self._lock = threading.RLock()
         self._known_tables: set[str] = set()
 
     def connect(self) -> None:
@@ -45,9 +47,10 @@ class SQLiteDatabase(Database):
         self._known_tables.clear()
 
     def _ensure_connected(self) -> sqlite3.Connection:
-        if self._conn is None:
-            self.connect()
-        return self._conn
+        with self._lock:
+            if self._conn is None:
+                self.connect()
+            return self._conn
 
     def _ensure_table(self, collection: str) -> str:
         name = _safe_table_name(collection)
@@ -82,7 +85,8 @@ class SQLiteDatabase(Database):
     def get(self, collection: str, doc_id: str) -> Optional[dict[str, Any]]:
         name = self._ensure_table(collection)
         conn = self._ensure_connected()
-        row = conn.execute(f'SELECT data FROM "{name}" WHERE id = ?', (doc_id,)).fetchone()
+        with self._lock:
+            row = conn.execute(f'SELECT data FROM "{name}" WHERE id = ?', (doc_id,)).fetchone()
         return json.loads(row["data"]) if row else None
 
     def find(
@@ -90,7 +94,8 @@ class SQLiteDatabase(Database):
     ) -> list[dict[str, Any]]:
         name = self._ensure_table(collection)
         conn = self._ensure_connected()
-        rows = conn.execute(f'SELECT data FROM "{name}"').fetchall()
+        with self._lock:
+            rows = conn.execute(f'SELECT data FROM "{name}"').fetchall()
         docs = [json.loads(r["data"]) for r in rows]
         if filters:
             docs = [d for d in docs if all(d.get(k) == v for k, v in filters.items())]

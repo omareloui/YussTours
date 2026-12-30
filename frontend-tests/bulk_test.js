@@ -4,13 +4,18 @@ const html = fs.readFileSync(APP_HTML,'utf8');
 function fakeDb(){ const st={}, ls={}; const note=c=>(ls[c]||[]).forEach(cb=>cb({docs:Object.entries(st[c]||{}).map(([id,d])=>({id,data:()=>d}))}));
   return {_st:st, collection(c){ st[c]=st[c]||{}; return {doc(id){return{set:async d=>{st[c][id]=JSON.parse(JSON.stringify(d));note(c)},delete:async()=>{delete st[c][id];note(c)}}},onSnapshot(cb){(ls[c]=ls[c]||[]).push(cb);note(c)}}}}; }
 const db = fakeDb();
-const dom = new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){ w.claude={use:async n=>n==='db'?db:null}; }});
+const dom = new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){ w.claude={use:async n=>n==='db'?db:null};
+  // The pasted rows below use fixed Nov/Dec 2026 dates, so the page runs on a fixed "today" before them.
+  // Otherwise those files would pass their departure, move to the Archive and drop out of the Files list.
+  const RealDate=w.Date, NOW=RealDate.parse('2026-11-10T09:00:00Z'), shift=NOW-RealDate.now();
+  class FixedDate extends RealDate{ constructor(...a){ if(a.length) super(...a); else super(RealDate.now()+shift); } static now(){ return RealDate.now()+shift; } }
+  w.Date=FixedDate; }});
 const w=dom.window,d=w.document,$=i=>d.getElementById(i); let bad=0;
 const ok=(n,c,x)=>{console.log((c?'PASS ':'FAIL ')+n+(c||x===undefined?'':'  -> '+x)); if(!c)bad++;}; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 process.on('unhandledRejection', e=>{console.log('CRASH:', e && e.stack || e); process.exit(1)});
 w.onerror=(m)=>{console.log('PAGE ERROR',m);bad++};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const sd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||''); if(!m) return ''; const y=+m[1]; return (+m[3])+' '+MON[+m[2]-1]+(y!==new Date().getFullYear()?" '"+String(y).slice(2):'');};
+const sd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||''); if(!m) return ''; const y=+m[1]; return (+m[3])+' '+MON[+m[2]-1]+(y!==new w.Date().getFullYear()?" '"+String(y).slice(2):'');};
 const cells=row=>[...row.children].map(c=>c.textContent.replace(/\s+/g,' ').trim());
 const docs=c=>Object.entries(db._st[c]||{}).map(([id,x])=>Object.assign({id},x));
 const fileNo=no=>docs('files').find(f=>f.fileNo===no);
@@ -124,7 +129,7 @@ const idle=async()=>{ for(let i=0;i<60;i++){ await sleep(50); if(!$('bulkSaveBtn
  const rows1=[...d.querySelectorAll('#filesList .tbl-row')].find(r=>cells(r)[0].startsWith('SE1001'));
  ok('the Files list has a "Company pays by" column', [...d.querySelectorAll('#filesList .tbl-head .c')].map(x=>x.textContent.trim()).includes('Company pays by'));
  ok('a file with money due shows date and amount, and is red when late', cells(rows1)[10]===sd('2026-10-20')+' · 5,000 USD' && rows1.children[10].classList.contains('red'), cells(rows1)[10]);
- ok('a file with no payments shows a dash', row('S-261126')[9]==='—');
+ ok('a file with no payments shows a dash', row('S-261126')[10]==='—', JSON.stringify(row('S-261126')));
  ok('the late payment also flags the whole file', rows1.classList.contains('red') && /⚠1/.test(cells(rows1)[11]), cells(rows1)[11]);
  d.querySelector('nav.tabs button[data-view="dashboard"]').click(); await sleep(30);
  ok('and it is in the Overview To do list', [...d.querySelectorAll('#dashTodo .tbl-row')].some(r=>/Receive 100% from Julia Tours · 5,000 USD/.test(r.textContent)));
