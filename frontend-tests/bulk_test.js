@@ -16,6 +16,9 @@ process.on('unhandledRejection', e=>{console.log('CRASH:', e && e.stack || e); p
 w.onerror=(m)=>{console.log('PAGE ERROR',m);bad++};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const sd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||''); if(!m) return ''; const y=+m[1]; return (+m[3])+' '+MON[+m[2]-1]+(y!==new w.Date().getFullYear()?" '"+String(y).slice(2):'');};
+// Line icons are drawn as SVG, so a test spots one by a piece of its path.
+const ICO={alert:'M12 3l10 18H2L12 3z', check:'M5 12l5 5L20 7'};
+const hasIc=(el,n)=>!!el && el.innerHTML.includes(ICO[n]);
 const cells=row=>[...row.children].map(c=>c.textContent.replace(/\s+/g,' ').trim());
 const docs=c=>Object.entries(db._st[c]||{}).map(([id,x])=>Object.assign({id},x));
 const fileNo=no=>docs('files').find(f=>f.fileNo===no);
@@ -130,7 +133,7 @@ const idle=async()=>{ for(let i=0;i<60;i++){ await sleep(50); if(!$('bulkSaveBtn
  ok('the Files list has a "Company pays by" column', [...d.querySelectorAll('#filesList .tbl-head .c')].map(x=>x.textContent.trim()).includes('Company pays by'));
  ok('a file with money due shows date and amount, and is red when late', cells(rows1)[10]===sd('2026-10-20')+' · 5,000 USD' && rows1.children[10].classList.contains('red'), cells(rows1)[10]);
  ok('a file with no payments shows a dash', row('S-261126')[10]==='—', JSON.stringify(row('S-261126')));
- ok('the late payment also flags the whole file', rows1.classList.contains('red') && /⚠1/.test(cells(rows1)[11]), cells(rows1)[11]);
+ ok('the late payment also flags the whole file', rows1.classList.contains('red') && cells(rows1)[11]==='1' && hasIc(rows1.children[11],'alert'), cells(rows1)[11]);
  d.querySelector('nav.tabs button[data-view="dashboard"]').click(); await sleep(30);
  ok('and it is in the Overview To do list', [...d.querySelectorAll('#dashTodo .tbl-row')].some(r=>/Receive 100% from Julia Tours · 5,000 USD/.test(r.textContent)));
 
@@ -138,7 +141,7 @@ const idle=async()=>{ for(let i=0;i<60;i++){ await sleep(50); if(!$('bulkSaveBtn
  const pid=pays[0].id; await db.collection('payments').doc(pid).set(Object.assign({}, docs('payments')[0], {status:'paid'})); await sleep(40);
  d.querySelector('nav.tabs button[data-view="files"]').click(); await sleep(20);
  const r1=()=>[...d.querySelectorAll('#filesList .tbl-row')].find(r=>cells(r)[0].startsWith('SE1001'));
- ok('when everything is paid it says so', cells(r1())[10]==='✓ paid', cells(r1())[10]);
+ ok('when everything is paid it says so', cells(r1())[10]==='paid' && hasIc(r1().children[10],'check'), cells(r1())[10]);
  await db.collection('payments').doc('x1').set({fileId:a.id,direction:'receive',percent:30,amount:0,currency:'USD',dueDate:'2027-01-10',status:'pending',updatedAt:1});
  await db.collection('payments').doc('x2').set({fileId:a.id,direction:'receive',percent:70,amount:0,currency:'USD',dueDate:'2027-02-10',status:'pending',updatedAt:1}); await sleep(40);
  ok('with several instalments it shows the next one and how many more', /^.* · 1,500 USD \+1$/.test(cells(r1())[10]) && !r1().children[10].classList.contains('red'), cells(r1())[10]);

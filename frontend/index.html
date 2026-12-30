@@ -145,6 +145,8 @@
   .rc-due{ display:inline-block; background:var(--yellow-soft); color:var(--yellow); font-weight:700; font-size:11.5px; padding:2px 8px; border-radius:999px; }
   .rc-none{ color:var(--ink-soft); }
   .rc-due.late, .todo.late{ background:var(--red-soft); color:var(--red); }
+  .ic{ display:inline-flex; vertical-align:-2px; margin-right:4px; }
+  .ic-blue{ color:var(--teal); } .ic-green{ color:var(--green); } .ic-amber{ color:var(--amber); } .ic-red{ color:var(--red); }
   .ochip{ display:inline-block; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800; background:var(--sky100); color:var(--ink); }
   .ochip.dubai{ background:var(--sky200); }
 
@@ -493,7 +495,7 @@
     </div>
 
     <div class="section-title">To do <span class="muted" id="todoCount"></span></div>
-    <div id="dashTodo"><div class="empty">Nothing to do 🎉</div></div>
+    <div id="dashTodo"><div class="empty">Nothing to do</div></div>
 
     <div class="section-title">Arrivals &amp; departures today</div>
     <div id="dashToday"><div class="empty">No arrivals or departures today</div></div>
@@ -541,7 +543,7 @@
       <div class="muted">Bookings are added from inside each file. This is the combined list of what's coming up — tap anything to open its file.</div>
     </div>
     <div class="section-title">Open</div>
-    <div id="fuOpen"><div class="empty">Nothing pending 🎉</div></div>
+    <div id="fuOpen"><div class="empty">Nothing pending</div></div>
   </section>
 
   <!-- ================= ARCHIVE ================= -->
@@ -881,9 +883,9 @@
     <div class="sheet-head"><h2 id="bookingFormTitle">Booking</h2><button class="close-btn" data-close>×</button></div>
     <label>Type</label>
     <div class="seg">
-      <button type="button" class="seg-btype active generic" data-val="hotel">🏨 Hotel</button>
-      <button type="button" class="seg-btype generic" data-val="cruise">🚢 Cruise</button>
-      <button type="button" class="seg-btype generic" data-val="service">🧾 Service</button>
+      <button type="button" class="seg-btype active generic" data-val="hotel"><span class="ic ic-blue"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 21h16M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/></svg></span>Hotel</button>
+      <button type="button" class="seg-btype generic" data-val="cruise"><span class="ic ic-blue"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M2 20c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0"/><path d="M4 17l-1-4h18l-2 4M5 13V8h14v5M9 8V5h6v3"/></svg></span>Cruise</button>
+      <button type="button" class="seg-btype generic" data-val="service"><span class="ic ic-blue"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>Service</button>
     </div>
     <label>Name</label>
     <input type="text" id="bkName" placeholder="e.g. Ramses Hilton, M/S Sara, airport transfer...">
@@ -901,8 +903,8 @@
         <div><label>Check-out</label><input type="date" id="bkCheckOut"></div>
       </div>
     </div>
-    <div class="field-hint" id="dupWarning" style="display:none; color:var(--yellow); font-weight:700;">⚠ This stay overlaps another hotel/cruise in this file</div>
-    <div class="field-hint" id="rangeWarning" style="display:none; color:var(--yellow); font-weight:700;">⚠ These dates are outside the file's Arrival–Departure range</div>
+    <div class="field-hint" id="dupWarning" style="display:none; color:var(--yellow); font-weight:700;"><span class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/></svg></span>This stay overlaps another hotel/cruise in this file</div>
+    <div class="field-hint" id="rangeWarning" style="display:none; color:var(--yellow); font-weight:700;"><span class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/></svg></span>These dates are outside the file's Arrival–Departure range</div>
 
     <div class="row2">
       <div><label id="bkBookByLabel">Deadline</label><input type="date" id="bkBookBy"></div>
@@ -1120,9 +1122,25 @@
     unarchive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M12 17v-6M9.5 13.5L12 11l2.5 2.5"/>',
     link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     money:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
-    user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'
+    user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+    building:'<path d="M4 21h16M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/>',
+    ship:'<path d="M2 20c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0"/><path d="M4 17l-1-4h18l-2 4M5 13V8h14v5M9 8V5h6v3"/>',
+    receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>',
+    hourglass:'<path d="M6 3h12M6 21h12M8 3v2.5a4 4 0 0 0 1.6 3.2L12 12l2.4-3.3A4 4 0 0 0 16 5.5V3M8 21v-2.5a4 4 0 0 1 1.6-3.2L12 12l2.4 3.3a4 4 0 0 1 1.6 3.2V21"/>',
+    planeUp:'<path d="M3 21h18"/><path d="M15.5 9.5l3.2-1.8a1.8 1.8 0 0 1 1.8 3.1l-12 6.8-4.3-4.1 1.7-1 2.6 1.2 3-1.7-4.6-4.3 2-1.1 6.6 2.9z"/>',
+    planeDown:'<path d="M3 21h18"/><path d="M14.6 13.9l3.5 1a1.8 1.8 0 0 1-.9 3.5L3.8 14.9 3 9l1.9.5 1.2 2.6 3.3.9-1.1-6.2 2.2.6 3.2 6.5z"/>',
+    check:'<path d="M5 12l5 5L20 7"/>',
+    x:'<path d="M6 6l12 12M18 6L6 18"/>',
+    swap:'<path d="M4 8h15l-3-3M20 16H5l3 3"/>',
+    square:'<rect x="4" y="4" width="16" height="16" rx="2"/>',
+    squareCheck:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/>',
+    checkCircle:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'
   };
   const icon = (name, size) => '<svg width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">' + ICON_PATHS[name] + '</svg>';
+  // A small line icon inline with text. Tone colours it: blue = booking types and trips, green = money in / done,
+  // amber = waiting or money out, red = a problem. Without a tone it takes the colour of the pill or text around it.
+  const ic = (name, tone, size) => '<span class="ic' + (tone ? ' ic-' + tone : '') + '">' + icon(name, size || 14) + '</span>';
   const todayStr = () => new Date().toISOString().slice(0,10);
   const fmtDate = (s) => {
     if(!s) return '';
@@ -1142,22 +1160,22 @@
      Egypt / Dubai on a file means the OFFICE that handles it. Where the guests actually travel is the destination:
      Egypt, Dubai, or "combined" = one or more countries from the list below, each with its own dates when there are several. */
   const DESTINATIONS = [
-    {code:'egypt',    name:'Egypt',        flag:'🇪🇬'},
-    {code:'dubai',    name:'Dubai',        flag:'🇦🇪'},
-    {code:'jordan',   name:'Jordan',       flag:'🇯🇴'},
-    {code:'turkey',   name:'Turkey',       flag:'🇹🇷'},
-    {code:'morocco',  name:'Morocco',      flag:'🇲🇦'},
-    {code:'holyland', name:'Holy Land',    flag:'🕊️'},
-    {code:'saudi',    name:'Saudi Arabia', flag:'🇸🇦'},
-    {code:'qatar',    name:'Qatar',        flag:'🇶🇦'},
-    {code:'oman',     name:'Oman',         flag:'🇴🇲'},
-    {code:'bahrain',  name:'Bahrain',      flag:'🇧🇭'},
-    {code:'kuwait',   name:'Kuwait',       flag:'🇰🇼'},
-    {code:'maldives', name:'Maldives',     flag:'🇲🇻'},
-    {code:'india',    name:'India',        flag:'🇮🇳'},
-    {code:'thailand', name:'Thailand',     flag:'🇹🇭'}
+    {code:'egypt',    name:'Egypt',        flag:'EG'},
+    {code:'dubai',    name:'Dubai',        flag:'DXB'},
+    {code:'jordan',   name:'Jordan',       flag:'JO'},
+    {code:'turkey',   name:'Turkey',       flag:'TR'},
+    {code:'morocco',  name:'Morocco',      flag:'MA'},
+    {code:'holyland', name:'Holy Land',    flag:'HL'},
+    {code:'saudi',    name:'Saudi Arabia', flag:'SA'},
+    {code:'qatar',    name:'Qatar',        flag:'QA'},
+    {code:'oman',     name:'Oman',         flag:'OM'},
+    {code:'bahrain',  name:'Bahrain',      flag:'BH'},
+    {code:'kuwait',   name:'Kuwait',       flag:'KW'},
+    {code:'maldives', name:'Maldives',     flag:'MV'},
+    {code:'india',    name:'India',        flag:'IN'},
+    {code:'thailand', name:'Thailand',     flag:'TH'}
   ];
-  const destInfo = code => DESTINATIONS.find(d=>d.code===code) || {code, name:code, flag:'🌍'};
+  const destInfo = code => DESTINATIONS.find(d=>d.code===code) || {code, name:code, flag:''};
   const destName = code => destInfo(code).name;
   const isMainDest = code => code === 'egypt' || code === 'dubai';
   const officeName = c => c === 'dubai' ? 'Dubai' : 'Egypt';
@@ -1170,7 +1188,7 @@
     const code = (f.destMode === 'combined' ? (ds[0] && ds[0].code) : f.destMode) || f.country || 'egypt';
     return [{code, name:destName(code), arrival:f.arrival||'', departure:f.departure||''}];
   }
-  // "🇪🇬 Egypt 5–9 Nov · 🇯🇴 Jordan 9–12 Nov" (the dates only show when there are several legs)
+  // "Egypt 5–9 Nov · Jordan 9–12 Nov" (the dates only show when there are several legs)
   function destSummary(f, withDates){
     const legs = fileLegs(f);
     return legs.map(l=> l.name + ((withDates && legs.length > 1 && (l.arrival || l.departure)) ? ' ' + rangeShort(l.arrival, l.departure) : '')).join(' · ');
@@ -1204,7 +1222,7 @@
     });
     return out;
   }
-  const typeIcon = (t) => ({hotel:'🏨', cruise:'🚢', service:'🧾'}[t] || '🧾');
+  const typeIcon = (t) => ic(({hotel:'building', cruise:'ship', service:'receipt'})[t] || 'receipt', 'blue');
   const typeLabel = (t) => ({hotel:'Hotel', cruise:'Cruise', service:'Service'}[t] || 'Service');
   const esc = (s) => String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -2033,7 +2051,7 @@
     if(hit){
       linkDraftId = hit.id;
       hint.style.color = 'var(--green)';
-      hint.textContent = '✓ ' + fileRefText(hit) + ' · ' + officeName(hit.country) + ' office';
+      hint.innerHTML = ic('check') + esc(fileRefText(hit) + ' · ' + officeName(hit.country) + ' office');
       showSync(true);
     }else{
       linkDraftId = null;
@@ -2249,9 +2267,9 @@
       return;
     }
     hint.style.color = 'var(--green)'; hint.style.fontWeight = '700';
-    let t = '✓ ' + (info.country === 'dubai' ? 'Dubai' : 'Egypt') + ' office';
+    let t = (info.country === 'dubai' ? 'Dubai' : 'Egypt') + ' office';
     if(info.month) t += ' · file #' + info.seq + ' · arrival ' + monthName(info.year, info.month);
-    hint.textContent = t;
+    hint.innerHTML = ic('check') + esc(t);
   }
 
   // When the file number names an arrival month and no arrival is set yet, limit the date picker
@@ -2269,7 +2287,7 @@
       if(val.slice(0, 7) === key){ clear(); return; }
       arr.removeAttribute('min'); arr.removeAttribute('max');
       hint.style.color = 'var(--yellow)'; hint.style.fontWeight = '700';
-      hint.textContent = '⚠ The file number says ' + label + ', but this arrival is in a different month.';
+      hint.innerHTML = ic('alert') + esc('The file number says ' + label + ', but this arrival is in a different month.');
       hint.style.display = 'block';
       return;
     }
@@ -2578,7 +2596,7 @@
     if(tk.length){
       html += `<div class="psection">Tasks</div>`;
       tk.forEach(t=>{
-        html += `<div class="pline">${t.done?'☑':'☐'} ${esc(t.title)}${t.dueDate?' — '+fmtDate(t.dueDate):''}</div>`;
+        html += `<div class="pline">${ic(t.done?'squareCheck':'square', t.done?'green':null)}${esc(t.title)}${t.dueDate?' — '+fmtDate(t.dueDate):''}</div>`;
       });
     }
     if(hs.length){
@@ -2732,7 +2750,7 @@
       badges += f.groupStatus==='pending' ? ' <span class="pill warn">Pending — money/names missing</span>' : ' <span class="pill done">Confirmed</span>';
     }
     if(flags.overdue) badges += ` <span class="pill overdue">${flags.overdue} overdue</span>`;
-    if(flags.dupDates) badges += ` <span class="pill warn">⚠ overlapping stays</span>`;
+    if(flags.dupDates) badges += ` <span class="pill warn">${ic('alert')}overlapping stays</span>`;
     if(flags.bubbles) badges += ` <span class="pill bubble" title="Temporary/duplicate holds to cancel or turn into normal bookings">${flags.bubbles} bubble${flags.bubbles===1?'':'s'} — cancel or book</span>`;
     const checkItems = [
       ['Visa', f.visa], ['Intl. flight', f.intlFlight], ['Contact', f.contact]
@@ -2740,7 +2758,7 @@
     if(f.bookingType==='group') checkItems.push(['Airport sign', f.airportSign]);
     if(f.country==='egypt') checkItems.push(['Passports', f.passports], ['Domestic', f.domestic], ['Final files', f.finalFiles]);
     if(f.country==='dubai' && f.visa) checkItems.push(['Visa passport', f.visaPassport], ['Visa photo', f.visaPhoto], ['Birth cert.', f.visaBirthCert]);
-    const checklistHtml = checkItems.map(([label,val])=>`<span class="pill ${val?'done':'overdue'}">${val?'✓':'✕'} ${esc(label)}</span>`).join(' ');
+    const checklistHtml = checkItems.map(([label,val])=>`<span class="pill ${val?'done':'overdue'}">${ic(val?'check':'x')}${esc(label)}</span>`).join(' ');
 
     const fileBookings = bookings.filter(b=>b.fileId===f.id);
     const totalCost = fileBookings.reduce((s,b)=> s + (Number(bkCancelled(b) ? b.paid : b.total)||0), 0);   // a cancelled booking costs only what was already paid
@@ -2828,8 +2846,8 @@
       let pills = '';
       if(cancelled) pills += '<span class="pill cancelled" title="Reservation cancelled' + (b.cancelledDate ? ' on ' + esc(fmtDate(b.cancelledDate)) : '') + '">Cancelled</span>';
       if(bubble) pills += '<span class="pill bubble" title="Temporary/duplicate hold: cancel it or turn it into a normal booking">Bubble</span>';
-      if(isDup) pills += '<span class="pill warn" title="Overlaps another hotel/cruise stay">⇄</span>';
-      if(outOfRange) pills += '<span class="pill warn" title="Outside the file\'s arrival–departure dates">⚠ dates</span>';
+      if(isDup) pills += '<span class="pill warn" title="Overlaps another hotel/cruise stay">' + ic('swap', null, 13) + '</span>';
+      if(outOfRange) pills += '<span class="pill warn" title="Outside the file\'s arrival–departure dates">' + ic('alert') + 'dates</span>';
       return {
         attrs: 'data-edit-bk="' + esc(b.id) + '"',
         cls: cancelled ? 'cancelled' : (overdueAny ? 'red' : ((isDup || outOfRange) ? 'yellow' : '')),
@@ -2838,7 +2856,7 @@
           esc(shortDate(stay ? stayIn(b) : b.date)),
           esc(stay ? shortDate(stayOut(b)) : ''),
           nights,
-          esc(shortDate(b.bookBy)) + (bubble && b.bookBy ? ' <span class="dim">hold</span>' : '') + (!b.temporary && !cancelled && b.confirmed && b.bookBy ? ' ✓' : ''),
+          esc(shortDate(b.bookBy)) + (bubble && b.bookBy ? ' <span class="dim">hold</span>' : '') + (!b.temporary && !cancelled && b.confirmed && b.bookBy ? ' ' + ic('check', 'green') : ''),
           esc(shortDate(b.payBy)),
           esc(money),
           pills
@@ -2876,7 +2894,7 @@
       return {
         attrs: 'data-edit-py="' + esc(p.id) + '"',
         cls: overdue ? 'red' : '',
-        cells: [esc(p.dueDate ? shortDate(p.dueDate) : 'no date'), pct ? round2(pct) + '%' : '', esc(paymentMoney(p)), p.status==='paid' ? '✓ paid' : (p.status==='guaranteed' ? '🛡 guar.' : (overdue ? 'overdue' : 'pending')), esc(details)],
+        cells: [esc(p.dueDate ? shortDate(p.dueDate) : 'no date'), pct ? round2(pct) + '%' : '', esc(paymentMoney(p)), p.status==='paid' ? ic('check', 'green') + 'paid' : (p.status==='guaranteed' ? ic('shield', 'green') + 'guar.' : (overdue ? ic('alert', 'red') + 'overdue' : ic('hourglass', 'amber') + 'pending')), esc(details)],
         cellCls: [overdue ? 'red' : null, null, null, paySettled(p) ? 'dim' : (overdue ? 'red' : null), 'dim']
       };
     });
@@ -2965,7 +2983,7 @@
   }
   function onBkTypeChange(){
     const t = bkType();
-    $('bookingFormTitle').textContent = typeIcon(t) + ' ' + typeLabel(t) + ' booking';
+    $('bookingFormTitle').textContent = typeLabel(t) + ' booking';
     syncBkLabels();
   }
   // A temporary hold is resolved by cancelling it or unticking "Temporary", so it has no "booked" box.
@@ -3131,7 +3149,7 @@
     hint.style.display = 'block';
     if(total > 100){
       hint.style.color = 'var(--yellow)'; hint.style.fontWeight = '700';
-      hint.textContent = '⚠ Over 100% of the file by ' + round2(total - 100) + '%';
+      hint.innerHTML = ic('alert') + 'Over 100% of the file by ' + round2(total - 100) + '%';
     }else{
       hint.style.color = ''; hint.style.fontWeight = '';
       hint.textContent = 'Scheduled with this one: ' + total + '% of the file · ' + round2(100 - total) + '% left';
@@ -3227,7 +3245,7 @@
     function render(){
       const old = table().querySelector('.tbl'), left = old ? old.scrollLeft : 0;
       table().innerHTML = tableHtml(COLS, sh.rows.map((r, i)=>({
-        cells: ['<button class="rowx" type="button" data-del="' + i + '" title="Remove this row">✕</button>'].concat(cfg.fields.map(x=>cell(r, i, x))).concat([esc(r.msg || '')]),
+        cells: ['<button class="rowx" type="button" data-del="' + i + '" title="Remove this row">' + icon('x', 14) + '</button>'].concat(cfg.fields.map(x=>cell(r, i, x))).concat([esc(r.msg || '')]),
         cellCls: COLS.map((c, k)=> k === COLS.length - 1 ? 'msg' : null)
       })));
       const neu = table().querySelector('.tbl'); if(neu) neu.scrollLeft = left;
@@ -3341,7 +3359,7 @@
   const staySheet = rowSheet({
     table:'stayTable', summaryEl:'staySummary',
     fields:[
-      {f:'type', h:'Type', w:'96px', min:96, kind:'select', opts:()=> fileHasEgypt(stayFile()) ? [['','Choose…'],['hotel','🏨 Hotel'],['cruise','🚢 Cruise']] : [['hotel','🏨 Hotel']]},
+      {f:'type', h:'Type', w:'96px', min:96, kind:'select', opts:()=> fileHasEgypt(stayFile()) ? [['','Choose…'],['hotel','Hotel'],['cruise','Cruise']] : [['hotel','Hotel']]},
       {f:'name', h:'Name', w:'minmax(150px,1.4fr)', min:150, kind:'text', ph:'Ramses Hilton / M/S Sara'},
       {f:'city', h:'City', w:'minmax(110px,1fr)', min:110, kind:'text', ph:'Cairo', attrs:()=> 'list="cityList"'},
       {f:'checkIn', h:'Check-in', w:'132px', min:132, kind:'date', attrs:()=>{ const f = stayFile(); return (f.arrival ? 'min="' + f.arrival + '" ' : '') + (f.departure ? 'max="' + f.departure + '"' : ''); }},
@@ -3437,7 +3455,7 @@
       const t = Number(stayFile().invoiceTotal) || 0;
       const added = rows.reduce((s,r)=>{ const pc = parseBulkNumber(r.percent), am = parseBulkNumber(r.amount); return s + (typeof pc === 'number' ? pc : (t > 0 && typeof am === 'number' ? am / t * 100 : 0)); }, 0);
       const tot = round2(existing + added);
-      return (existing || added) ? 'Scheduled with these: ' + tot + '% of the file' + (tot > 100 ? ' ⚠ over 100% by ' + round2(tot - 100) + '%' : ' · ' + round2(100 - tot) + '% left') : '';
+      return (existing || added) ? 'Scheduled with these: ' + tot + '% of the file' + (tot > 100 ? ' — over 100% by ' + round2(tot - 100) + '%' : ' · ' + round2(100 - tot) + '% left') : '';
     },
     save: async r => {
       const f = stayFile(), p = r.parsed;
@@ -3638,10 +3656,12 @@
     return tableHtml(ALERT_COLS, rows, {head: opts.head});
   }
 
-  // "💰 Receive 30% …" is shown with a line icon instead of the emoji
+  // List texts carry a leading marker for what they are ("💰 Receive 30% …", "🛬 Arrival · 6 pax"). The marker is
+  // never shown: it turns into the matching line icon here, so every list that goes through this shows icons, not emojis.
+  const TEXT_MARKS = {'💰':['money','green'], '💸':['money','amber'], '🛬':['planeDown','blue'], '🛫':['planeUp','blue'], '🛡':['shield','green'], '✓':['check','green']};
   const moneyText = t => {
-    const m = /^(💰|💸) (.*)$/.exec(t || '');
-    return m ? '<span style="display:inline-flex; vertical-align:-2px; margin-right:5px; color:var(--teal);">' + icon('money', 13) + '</span>' + esc(m[2]) : esc(t);
+    const m = /^(💰|💸|🛬|🛫|🛡|✓) (.*)$/.exec(t || '');
+    return m ? ic(TEXT_MARKS[m[1]][0], TEXT_MARKS[m[1]][1]) + esc(m[2]) : esc(t);
   };
   const FILE_COLS = [
     {h:'File · Company',    w:'minmax(150px,1.1fr)', min:150, cls:'s'},
@@ -3685,18 +3705,18 @@
   }
   function pendingCell(f){
     const todo = pendingItems(f);
-    if(!todo.length) return '<span class="todo-ok">✓ All set</span>';
+    if(!todo.length) return '<span class="todo-ok">' + ic('check') + 'All set</span>';
     return '<span title="Missing: ' + esc(todo.join(', ')) + '">' + todo.map(t=> pendingLate(f, t)
-      ? '<span class="todo late" title="Still missing ' + PENDING_LATE_DAYS[t] + ' days or less before arrival">⚠ ' + esc(t) + '</span>'
+      ? '<span class="todo late" title="Still missing ' + PENDING_LATE_DAYS[t] + ' days or less before arrival">' + ic('alert') + esc(t) + '</span>'
       : '<span class="todo">' + esc(t) + '</span>').join('') + '</span>';
   }
   // The "Reconfirmation sent" task on the file's line: "✓ Sent", or its date highlighted in yellow until it is ticked.
   function reconfirmCell(f){
     const t = tasks.filter(x=> x.fileId === f.id && (x.autoReconfirm || x.title === RECONFIRM_TITLE));
     if(!t.length) return '<span class="rc-none">—</span>';
-    if(t.some(x=> x.done)) return '<span class="rc-ok">✓ Sent</span>';
+    if(t.some(x=> x.done)) return '<span class="rc-ok">' + ic('check') + 'Sent</span>';
     const due = t.map(x=> x.dueDate).filter(Boolean).sort()[0];
-    if(due && !f.cancelled && daysUntil(due) < 0) return '<span class="rc-due late" title="Reconfirmation overdue">⚠ ' + esc(shortDate(due)) + '</span>';
+    if(due && !f.cancelled && daysUntil(due) < 0) return '<span class="rc-due late" title="Reconfirmation overdue">' + ic('alert') + esc(shortDate(due)) + '</span>';
     return '<span class="rc-due" title="Reconfirmation not sent yet">' + esc(due ? shortDate(due) : 'Not sent') + '</span>';
   }
   // Date of the next open payment due from the client ('' when none)
@@ -3714,13 +3734,13 @@
     visaDeadlineAlert(f, a=> fAlerts.push(a));
     fAlerts.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
     const next = fAlerts[0];
-    let nextText = next ? (next.overdue ? '⚠ ' : '⏳ ') + next.label + ' · ' + shortDate(next.date) : '';
+    let nextText = next ? (next.overdue ? ic('alert', 'red') : ic('hourglass', 'amber')) + esc(next.label + ' · ' + shortDate(next.date)) : '';
     if(f.cancelled) nextText = 'Cancelled' + (f.cancelledDate ? ' ' + shortDate(f.cancelledDate) : '');
     let pills = '';
     if(flags.groupPending) pills += '<span class="pill warn" title="Group: money or names still missing">Grp</span>';
-    if(flags.overdue) pills += '<span class="pill overdue" title="' + flags.overdue + ' overdue">⚠' + flags.overdue + '</span>';
-    else if(flags.upcoming) pills += '<span class="pill pending" title="' + flags.upcoming + ' due within a week">⏳' + flags.upcoming + '</span>';
-    if(flags.dupDates) pills += '<span class="pill warn" title="Two hotel/cruise stays overlap">⇄</span>';
+    if(flags.overdue) pills += '<span class="pill overdue" title="' + flags.overdue + ' overdue">' + ic('alert', null, 12) + flags.overdue + '</span>';
+    else if(flags.upcoming) pills += '<span class="pill pending" title="' + flags.upcoming + ' due within a week">' + ic('hourglass', null, 12) + flags.upcoming + '</span>';
+    if(flags.dupDates) pills += '<span class="pill warn" title="Two hotel/cruise stays overlap">' + ic('swap', null, 13) + '</span>';
     if(flags.bubbles) pills += '<span class="pill bubble" title="' + flags.bubbles + ' temporary/duplicate hold' + (flags.bubbles===1?'':'s') + ' to cancel or book">Bubble</span>';
     if(f.linkedFileId && files.some(x=>x.id===f.linkedFileId)) pills += '<span class="pill link" title="Linked to the same travelers\' file in the other office">' + icon('link', 11) + '</span>';
     const cp = companyPayCell(f);
@@ -3734,7 +3754,7 @@
         esc(destSummary(f, true)),
         esc(shortDate(f.arrival)), esc(shortDate(f.departure)),
         f.pax != null ? String(f.pax) : '',
-        pendingCell(f), reconfirmCell(f), esc(nextText), moneyText(cp.text), pills
+        pendingCell(f), reconfirmCell(f), nextText, moneyText(cp.text), pills
       ],
       cellCls: [null, null, 'dim', null, null, null, null, null, null, (next && next.overdue && !f.cancelled) ? 'red' : 'dim', cp.cls, null]
     };
@@ -4109,7 +4129,7 @@
     rows.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
     $('fuOpen').innerHTML = rows.length
       ? alertTableHtml(rows.map(r=>({fileId:r.fileId, date:r.date, text:r.title, overdue:r.overdue})), 'data-goto')
-      : '<div class="empty">Nothing pending 🎉</div>';
+      : '<div class="empty">' + ic('checkCircle', 'green') + 'Nothing pending</div>';
     document.querySelectorAll('#fuOpen [data-goto]').forEach(el=> el.addEventListener('click', ()=> openFileDetail(el.dataset.goto)));
 
     const badge = $('taskBadge');
@@ -4217,7 +4237,7 @@
     $('dashTodo').innerHTML = listed.length
       ? alertTableHtml(listed, 'data-goto-file', {head:false}) +
         (visible.length > listed.length ? '<div class="field-hint" style="text-align:center;"><a href="#" id="todoMore" style="color:var(--teal);">+' + (visible.length - listed.length) + ' more — see Follow-ups</a></div>' : '')
-      : '<div class="empty">Nothing to do 🎉</div>';
+      : '<div class="empty">' + ic('checkCircle', 'green') + 'Nothing to do</div>';
     const more = document.getElementById('todoMore');
     if(more) more.addEventListener('click', (e)=>{ e.preventDefault(); document.querySelector('nav.tabs button[data-view="followups"]').click(); });
 
@@ -4349,7 +4369,7 @@
   function bulkRowCells(r, i){
     const inp = (f, extra, type) => '<input type="' + (type || 'text') + '" data-r="' + i + '" data-f="' + f + '" value="' + esc(type === 'date' ? isoOnly(r[f]) : r[f]) + '"' + (r.err && r.err[f] ? ' class="bad"' : '') + ' autocomplete="off" ' + (extra || '') + '>';
     return [
-      '<button class="rowx" type="button" data-del="' + i + '" title="Remove this row">✕</button>',
+      '<button class="rowx" type="button" data-del="' + i + '" title="Remove this row">' + icon('x', 14) + '</button>',
       inp('fileNo', 'placeholder="SE1234 / S-251126" autocapitalize="characters"'),
       inp('company'),
       inp('guest', 'placeholder="Main guest"'),
@@ -4603,12 +4623,12 @@
         (when ? ' <span class="hd">' + esc(when) + '</span>' : '') + (isBubble(b) ? '<span class="tag">Hold</span>' : '') + '</span>';
     }).join('');
   }
-  const repBadge = (cls, text) => '<span class="rep-st ' + cls + '">' + esc(text) + '</span>';
+  const repBadge = (cls, text, iconName) => '<span class="rep-st ' + cls + '">' + (iconName ? ic(iconName) : '') + esc(text) + '</span>';
   // The automatic "Reconfirmation sent" task: sent, due, overdue, or none on the file.
   function reportReconfirm(f){
     const t = tasks.filter(x=> x.fileId === f.id && (x.autoReconfirm || x.title === RECONFIRM_TITLE));
     if(!t.length) return {html:'<span class="xl">—</span>', done:false, state:'none'};
-    if(t.some(x=> x.done)) return {html:repBadge('ok', '✓ Sent'), done:true, state:'sent'};
+    if(t.some(x=> x.done)) return {html:repBadge('ok', 'Sent', 'check'), done:true, state:'sent'};
     const due = t.map(x=> x.dueDate).filter(Boolean).sort()[0];
     if(!due) return {html:repBadge('warn', 'Not sent'), done:false, state:'pending'};
     const late = !f.cancelled && daysUntil(due) < 0;
@@ -4628,7 +4648,7 @@
     if(!open.length){
       if(sched > 0 && sched < 99.995) parts.push(round2(100 - sched) + '% not scheduled');
       const full = !(sched > 0 && sched < 99.995);
-      const badge = guar > 0 ? repBadge('ok', '🛡 Guaranteed') : repBadge('ok', full ? '✓ Paid in full' : '✓ Paid');
+      const badge = guar > 0 ? repBadge('ok', 'Guaranteed', 'shield') : repBadge('ok', full ? 'Paid in full' : 'Paid', 'check');
       return {html:badge + (parts.length && !(full && !guar) ? '<span class="rep-sub">' + esc(parts.join(' · ')) + '</span>' : ''), full, state:full ? 'full' : 'settled'};
     }
     const dated = open.filter(p=> p.dueDate).sort((a,b)=> a.dueDate.localeCompare(b.dueDate));

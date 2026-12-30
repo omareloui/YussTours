@@ -158,7 +158,7 @@ const closeAll=()=>d.querySelectorAll('.overlay.open').forEach(o=>o.classList.re
  leg('egypt', iso(-3), iso(0)); leg('oman', iso(0), iso(4)); await save();
  d.querySelector('nav.tabs button[data-view="dashboard"]').click(); await sleep(30);
  const today=tblRows('#dashToday').map(cells);
- ok('D: Today shows the Egypt departure and the Oman arrival for the same file', today.some(c=>c[0]==='SE300' && /🛫 Departure · Egypt · 6 pax/.test(c[3])) && today.some(c=>c[0]==='SE300' && /🛬 Arrival · Oman · 6 pax/.test(c[3])), JSON.stringify(today));
+ ok('D: Today shows the Egypt departure and the Oman arrival for the same file', today.some(c=>c[0]==='SE300' && /^Departure · Egypt · 6 pax/.test(c[3])) && today.some(c=>c[0]==='SE300' && /^Arrival · Oman · 6 pax/.test(c[3])), JSON.stringify(today));
  d.querySelector('nav.tabs button[data-view="calendar"]').click(); click(d.querySelector('.cal-day.today')); await sleep(30);
  ok('D: calendar day list shows them too', tblRows('#calDayList').some(r=>/Arrival · Oman/.test(r.textContent)) && tblRows('#calDayList').some(r=>/Departure · Egypt/.test(r.textContent)));
  await openFile('SE300'); $('shareFileBtn').click();
@@ -179,7 +179,7 @@ const closeAll=()=>d.querySelectorAll('.overlay.open').forEach(o=>o.classList.re
  set('fArrival',iso(20)); set('fDeparture',iso(25)); set('fInvoiceTotal','5000'); set('fInvoiceCurrency','USD'); await save();
  $('fabBtn').click(); set('fFileNo','S-LINK'); set('fCompany','Link Co'); set('fNationality','Spain'); set('fClient','Ana'); set('fGuestContact','222'); set('fPax','8');
  set('fArrival',iso(26)); set('fDeparture',iso(30)); set('fInvoiceTotal','7000'); set('fInvoiceCurrency','USD');
- ok('L: type the other file number and it is recognised', (set('fLinkedInput','SE-L1'), /✓ SE-L1 · Link Co · Egypt office/.test($('linkHint').textContent)), $('linkHint').textContent);
+ ok('L: type the other file number and it is recognised', (set('fLinkedInput','SE-L1'), /^SE-L1 · Link Co · Egypt office$/.test($('linkHint').textContent) && $('linkHint').querySelector('svg')), $('linkHint').textContent);
  ok('L: the "edit both files at once" option appears', $('linkSyncRow').style.display==='flex' && $('fLinkSync').checked);
  ok('L: the picker lists available files', [...d.querySelectorAll('#linkFileList option')].some(o=>o.value==='SE-L1'));
  await save();
@@ -212,7 +212,7 @@ const closeAll=()=>d.querySelectorAll('.overlay.open').forEach(o=>o.classList.re
  // already-linked files can't be taken
  $('fabBtn').click(); set('fLinkedInput','SE-L1');
  ok('L: a file that is already linked is not offered again', linkDraft()===null && /No available file/.test($('linkHint').textContent) && $('linkSyncRow').style.display==='none', $('linkHint').textContent);
- function linkDraft(){ return /✓/.test($('linkHint').textContent) ? 'yes' : null; }
+ function linkDraft(){ return ($('linkHint').querySelector('svg') && $('linkHint').style.color.includes('green')) ? 'yes' : null; }
  closeAll();
 
  // a combined trip across a linked pair: one Contact guest task for the trip, each country's dates shown once

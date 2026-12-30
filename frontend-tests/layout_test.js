@@ -16,6 +16,9 @@ const toast=()=>{const t=$('appToast'); return t?t.textContent:''};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const sd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||''); if(!m) return ''; const y=+m[1]; return (+m[3])+' '+MON[+m[2]-1]+(y!==new Date().getFullYear()?" '"+String(y).slice(2):'');};
 const iso=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+// Line icons are drawn as SVG, so a test spots one by a piece of its path.
+const ICO={alert:'M12 3l10 18H2L12 3z', swap:'M4 8h15l-3-3', hourglass:'M6 3h12M6 21h12'};
+const hasIc=(el,n)=>!!el && el.innerHTML.includes(ICO[n]);
 const cells=row=>[...row.children].map(c=>c.textContent.replace(/\s+/g,' ').trim());
 const tblRows=sel=>[...d.querySelectorAll(sel+' .tbl-row')];
 const heads=sel=>{const h=d.querySelector(sel+' .tbl-head'); return h?cells(h):null};
@@ -53,11 +56,11 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  ok('1: arrival and departure on the same line', c[4]===sd(ARR) && c[5]===sd(DEP), c[4]+' / '+c[5]);
  ok('1: pax', c[6]==='12');
  const lateTodos=[...r.children[7].querySelectorAll('.todo.late')].map(x=>x.textContent);
- ok('1: 10 days before arrival, a missing flight, passports and contact are red with ⚠', lateTodos.includes('⚠ Intl. flight') && lateTodos.includes('⚠ Passports') && lateTodos.includes('⚠ Contact'), JSON.stringify(lateTodos));
+ ok('1: 10 days before arrival, a missing flight, passports and contact are red with a warning icon', ['Intl. flight','Passports','Contact'].every(n=>lateTodos.includes(n)) && [...r.children[7].querySelectorAll('.todo.late')].every(x=>hasIc(x,'alert')), JSON.stringify(lateTodos));
  ok('1: ...other missing items stay yellow', !lateTodos.some(x=>/Final files|Domestic/.test(x)));
  ok('1: pending shows missing checklist items, never the visa', /Intl\. flight/.test(c[7]) && /Contact/.test(c[7]) && /Final files/.test(c[7]) && !/Visa/i.test(c[7]) && !/Ramses Hilton/.test(c[7]), c[7]);
- ok('1: next due is the overdue task, in red', /^⚠ Task: Old task · /.test(c[9]) && r.children[9].classList.contains('red'), c[9]);
- ok('1: flags show overdue count and overlap', /⚠\d/.test(c[11]) && /⇄/.test(c[11]), c[11]);
+ ok('1: next due is the overdue task, in red', /^Task: Old task · /.test(c[9]) && hasIc(r.children[9],'alert') && r.children[9].classList.contains('red'), c[9]);
+ ok('1: flags show overdue count and overlap', /\d/.test(c[11]) && hasIc(r.children[11],'alert') && hasIc(r.children[11],'swap'), c[11]);
  ok('1: the row is marked red (overdue)', r.classList.contains('red'));
  ok('1: first column is pinned (sticky) for sideways scrolling', r.children[0].classList.contains('s'));
  click(r); await sleep(80);
@@ -98,7 +101,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  const pay = rowFor('#dashTodo','Receive 30%');
  ok('2: payments due: file, company, date, "Receive 30% from … · amount"', cells(pay)[0]==='SE100' && cells(pay)[1]==='Julia Tours' && cells(pay)[2]===sd(iso(4)) && /Receive 30% from Julia Tours · 3,000 USD/.test(cells(pay)[3]), JSON.stringify(cells(pay)));
  const today = tblRows('#dashToday')[0];
- ok('2: Today lists arrivals with file + company + date', today && cells(today)[0]==='SE200' && cells(today)[1]==='Today Co' && /🛬 Arrival · 14 pax/.test(cells(today)[3]), today && JSON.stringify(cells(today)));
+ ok('2: Today lists arrivals with file + company + date', today && cells(today)[0]==='SE200' && cells(today)[1]==='Today Co' && /^Arrival · 14 pax/.test(cells(today)[3]), today && JSON.stringify(cells(today)));
  const grp = tblRows('#dashGroups')[0];
  ok('2: pending groups listed as rows', grp && cells(grp)[0]==='SE200' && /Group pending · 14 pax/.test(cells(grp)[3]), grp && JSON.stringify(cells(grp)));
  ok('2: To receive / To pay are one-line rows', tblRows('#dashCurrency').length>=1 && /To receive/.test(cells(tblRows('#dashCurrency')[0])[0]));
@@ -114,7 +117,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  ok('3: bookings headings', JSON.stringify(heads('#detailBookings'))===JSON.stringify(['Hotel / cruise / service','Check-in','Check-out','Nts','Deadline','Pay by','Paid / Total','']), JSON.stringify(heads('#detailBookings')));
  const hb = cells(rowFor('#detailBookings','Ramses Hilton'));
  ok('3: a hotel is one line: name, check-in, check-out, nights, deadline', /Ramses Hilton/.test(hb[0]) && hb[1]===sd(iso(11)) && hb[2]===sd(iso(15)) && hb[3]==='4' && hb[4]===sd(iso(5)), JSON.stringify(hb));
- ok('3: overlapping stays carry the ⇄ flag', /⇄/.test(cells(rowFor('#detailBookings','Overlap Inn'))[7]) && /⇄/.test(cells(rowFor('#detailBookings','Ramses Hilton'))[7]));
+ ok('3: overlapping stays carry the overlap icon', hasIc(rowFor('#detailBookings','Overlap Inn').children[7],'swap') && hasIc(rowFor('#detailBookings','Ramses Hilton').children[7],'swap'));
  // cancelling one of them frees its nights: no more overlap, and the row says Cancelled
  click(rowFor('#detailBookings','Overlap Inn')); await sleep(40);
  ok('3: the booking form starts with "Reservation cancelled" unticked', $('bkCancelled').checked===false);
@@ -122,7 +125,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  ok('3: ...ticking it clears the overlap warning in the form', $('dupWarning').style.display==='none');
  $('saveBookingBtn').click(); await sleep(100);
  const oi = rowFor('#detailBookings','Overlap Inn');
- ok('3: a cancelled stay is marked Cancelled and no longer overlaps', /Cancelled/.test(cells(oi)[7]) && !/⇄/.test(cells(oi)[7]) && !/⇄/.test(cells(rowFor('#detailBookings','Ramses Hilton'))[7]) && oi.classList.contains('cancelled'), JSON.stringify(cells(oi)));
+ ok('3: a cancelled stay is marked Cancelled and no longer overlaps', /Cancelled/.test(cells(oi)[7]) && !hasIc(oi.children[7],'swap') && !hasIc(rowFor('#detailBookings','Ramses Hilton').children[7],'swap') && oi.classList.contains('cancelled'), JSON.stringify(cells(oi)));
  ok('3: ...and the file loses its overlap badge', !/overlapping stays/.test(d.querySelector('#overlayFileDetail').textContent));
  // a temporary / duplicate hold is a "bubble" until cancelled or turned into a normal booking
  $('addBookingBtn').click(); d.querySelector('#overlayBookingForm .seg-btype[data-val="hotel"]').click(); set('bkName','Spare Hold'); set('bkCity','Cairo'); set('bkCheckIn',iso(11)); set('bkCheckOut',iso(12));
@@ -190,7 +193,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  ok('7: ...but not the stay cancelled in step 3', repRow && !/Overlap Inn/.test(repRow.textContent), repRow && repRow.textContent);
  const repCells=tr=>[...tr.children].map(c=>c.textContent.replace(/\s+/g,' ').trim());
  ok('7: company payment shows pending with the next due date', repRow && /^Pending/.test(repCells(repRow)[9]) && repCells(repRow)[9].includes('next '+sd(iso(4))), repRow && repCells(repRow)[9]);
- ok('7: reconfirmation column shows a status', repRow && /^(—|✓ Sent|Not sent|Overdue)/.test(repCells(repRow)[8]), repRow && repCells(repRow)[8]);
+ ok('7: reconfirmation column shows a status', repRow && /^(—|Sent|Not sent|Overdue)/.test(repCells(repRow)[8]), repRow && repCells(repRow)[8]);
  ok('7: services are not listed as hotels', repRow && !/Airport transfer/.test(repRow.textContent));
  ok('7: the guest name is NOT shown', !/Secret Guest Name/.test(rep()));
  ok('7: pending/next-due columns are left out', !/Final files|Next due/.test(rep()));

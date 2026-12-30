@@ -71,7 +71,7 @@ const put=async(c,id,o)=>{ await db.collection(c).doc(id).set(o); };
  await put('files','C',{country:'egypt',fileNo:'SE3',company:'Today Co',pax:6,bookingType:'individual',arrival:iso(0),departure:iso(4),updatedAt:1});
  await T('t9','C','Welcome call',iso(0)); await sleep(60);
  const today=[...d.querySelectorAll('#dashToday .tbl-row')].map(cells);
- ok('Arrivals & departures today lists only arrivals/departures', today.length===1 && today[0][0]==='SE3' && /🛬 Arrival · 6 pax/.test(today[0][3]), JSON.stringify(today));
+ ok('Arrivals & departures today lists only arrivals/departures', today.length===1 && today[0][0]==='SE3' && /^Arrival · 6 pax/.test(today[0][3]), JSON.stringify(today));
  ok('...while the task due today for that file is in the To do list under Today', [...d.querySelectorAll('#dashTodo .tbl-row')].some(r=>cells(r)[0]==='SE3' && cells(r)[3]==='Task: Welcome call'));
  ok('the section is titled for what it now shows', /Arrivals & departures today/.test(d.querySelector('#view-dashboard').textContent));
 

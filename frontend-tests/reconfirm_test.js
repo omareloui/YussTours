@@ -62,7 +62,7 @@ const tick=async(no, on)=>{ await openFile(no); const box=rowFor('#detailTasks',
 
  await tick('SE-NEW', true);
  ok('link: ticking it on one file ticks it on the other', recon(nf.id)[0].done===true && recon(lf.id)[0].done===true, JSON.stringify([recon(nf.id)[0], recon(lf.id)[0]]));
- ok('files list: once ticked the Reconfirm column says "Sent"', rcCell('SE-NEW').textContent.trim()==='✓ Sent' && rcCell('S-LINK1').textContent.trim()==='✓ Sent', rcCell('SE-NEW').textContent);
+ ok('files list: once ticked the Reconfirm column says "Sent"', rcCell('SE-NEW').textContent.trim()==='Sent' && rcCell('S-LINK1').textContent.trim()==='Sent', rcCell('SE-NEW').textContent);
  ok('link: ...and the other file\'s history says so', docs('history').some(h=>h.fileId===lf.id && /Task done: Reconfirmation sent \(from linked file SE-NEW/.test(h.text)));
  await tick('S-LINK1', false);
  ok('link: unticking it on the other one unticks both', recon(nf.id)[0].done===false && recon(lf.id)[0].done===false);
