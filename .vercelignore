@@ -1,0 +1,8 @@
+# Not needed on Vercel: tests, local data and the Docker/Caddy setup.
+frontend-tests/
+test_*.py
+data/
+.env
+Dockerfile
+docker-compose.yml
+Caddyfile
