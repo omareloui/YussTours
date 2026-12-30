@@ -233,6 +233,11 @@ const closeAll=()=>d.querySelectorAll('.overlay.open').forEach(o=>o.classList.re
  ok('L: ...Dubai\'s on the Dubai file only', count('S-LINK','Dubai')===1 && count('SE-L1','Dubai')===0);
  ok('L: ...and Jordan\'s once, not twice', count('SE-L1','Jordan')+count('S-LINK','Jordan')===1);
 
+ // taking a country off one file must not cost the linked file its reminder
+ await edit('SE-L1'); if(chipOn('jordan')) chip('jordan'); await save();
+ ok('L: taking Jordan off one file leaves it on the linked file', fileNo('S-LINK').destinations.some(x=>x.code==='jordan') && !fileNo('SE-L1').destinations.some(x=>x.code==='jordan'));
+ ok('L: ...and the linked file still has its Contact guest task, on its own date', autoTasks(b3.id).filter(t=>t.autoDest==='jordan' && t.dueDate===iso(0)).length===1 && !autoTasks(a3.id).some(t=>t.autoDest==='jordan'), JSON.stringify(autoTasks(b3.id)));
+
  // unlink + delete
  await edit('S-LINK'); set('fLinkedInput',''); await save();
  ok('L: clearing the box unlinks both files', !fileNo('S-LINK').linkedFileId && !fileNo('SE-L1').linkedFileId);

@@ -2201,6 +2201,11 @@
       }
     }
     await syncContactGuestTasks(fileId, data);
+    // The pair shares one task per country. If this file's was just removed, a linked (or just unlinked) file that still goes there gets its own.
+    for(const pid of new Set([oldPartnerId, newPartnerId])){
+      const p = pid && files.find(x=>x.id===pid);
+      if(p && !p.cancelled && !p.archived) await syncContactGuestTasks(pid, p);
+    }
     await syncReconfirmTask(fileId);
     if(newPartnerId) await syncReconfirmTask(newPartnerId);
   }
