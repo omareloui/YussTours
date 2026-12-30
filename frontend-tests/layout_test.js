@@ -207,7 +207,7 @@ const addBooking=async(o)=>{ $('addBookingBtn').click(); d.querySelector('#overl
  ok('7: services are not listed as hotels', repRow && !/Airport transfer/.test(repRow.textContent));
  ok('7: the guest name is NOT shown', !/Secret Guest Name/.test(rep()));
  ok('7: pending/next-due columns are left out', !/Final files|Next due/.test(rep()));
- ok('7: summary counts the guests', [...d.querySelectorAll('#repSheet .rep-kpi')].some(k=>/Guests/.test(k.textContent) && k.querySelector('.num').textContent==='12'));
+ ok('7: the report has no summary boxes on top', !d.querySelector('#repSheet .rep-kpis') && !d.querySelector('#repSheet .rep-kpi'));
  click(d.querySelector('#repOfficeChips .chip[data-office="dubai"]')); await sleep(20);
  ok('7: the Dubai report leaves the Egypt file out', !/SE100/.test(rep()));
  click(d.querySelector('#repOfficeChips .chip[data-office="egypt"]')); set('repFrom',iso(40)); set('repTo',iso(60)); await sleep(20);

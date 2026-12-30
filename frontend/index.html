@@ -4706,11 +4706,6 @@
 
     const list = reportFiles();
     const live = list.filter(f=> !f.cancelled);
-    const pax = live.reduce((s,f)=> s + (Number(f.pax) || 0), 0);
-    const stays = bookings.filter(b=> liveStay(b) && live.some(f=> f.id === b.fileId)).length;
-    const comps = new Set(live.map(f=> f.company).filter(Boolean)).size;
-    const reconfN = live.filter(f=> reportReconfirm(f).done).length;
-    const paidN = live.filter(f=> reportPayment(f).full).length;
     const nFiles = n => n + ' file' + (n === 1 ? '' : 's');
     $('repCount').textContent = nFiles(list.length) + ' in this report';
 
@@ -4745,15 +4740,8 @@
     $('repSheet').innerHTML =
       '<div class="rep-band"><div><div class="kicker">Files report</div><h1>' + esc(reportTitle()) + '</h1><div class="sub">' + esc(sub) + '</div></div>' +
       '<div class="meta">Generated<br>' + esc(longDate(todayStr())) + '</div></div>' +
-      '<div class="rep-kpis">' +
-        '<div class="rep-kpi"><div class="num">' + live.length + '</div><div class="lbl">Files</div></div>' +
-        '<div class="rep-kpi"><div class="num">' + pax.toLocaleString() + '</div><div class="lbl">Guests (pax)</div></div>' +
-        '<div class="rep-kpi"><div class="num">' + stays + '</div><div class="lbl">Hotels &amp; cruises</div></div>' +
-        '<div class="rep-kpi"><div class="num">' + comps + '</div><div class="lbl">Companies</div></div>' +
-        '<div class="rep-kpi"><div class="num">' + reconfN + '<span class="of">/' + live.length + '</span></div><div class="lbl">Reconfirmed</div></div>' +
-        '<div class="rep-kpi"><div class="num">' + paidN + '<span class="of">/' + live.length + '</span></div><div class="lbl">Paid in full</div></div>' +
-      '</div>' + body +
-      '<div class="rep-foot"><span>' + esc(reportTitle()) + '</span><span>' + nFiles(list.length) + (cancelledN ? ' (' + cancelledN + ' cancelled, not counted above)' : '') + '</span></div>';
+      body +
+      '<div class="rep-foot"><span>' + esc(reportTitle()) + '</span><span>' + nFiles(list.length) + (cancelledN ? ' (' + cancelledN + ' cancelled)' : '') + '</span></div>';
   }
   function loadScriptOnce(src, ready){
     if(ready()) return Promise.resolve();
